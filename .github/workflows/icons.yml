@@ -8,5 +8,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          echo "iVBORw0KGgoAAAANSUhEUgAAAMAAAADABAMAAACg8nE0AAAAMFBMVEX+2Er7/PwOEhcAAACIdjECp2BPRyX/61mMjpBOUVT//A7/2UrCpj3/2Uq85dRBvYmzUMHdAAAAEHRSTlP+//8A////D///Ap//Xf//IpOYvQAABMRJREFUeNrtnFFoW1UYx//33Gvu2qwY32TICAyFSIUrqdsqqQQT3NyLfdCBoFi06IbLyGhfpHvo0IFFheAGQpUS0MEEH+oEOyWVSKOrY2jAymCwLagM92QhrW26JN1D1+S23Jxzc+/5gsr5nu7Juff79fvOd75zbu85R4vCJqnXrOTwb4PwKsEL3+Zq1yL2nzQ7YGDO+Oxh+JPZr/MLvbayYbtO5g5F/epHInjlpWSuWWbNy9HcwbcH4VuWI+/kDji5qKYfPA05MnOyaG1e67vuXZjHQ7L049zU9dT8dgvil+cgT34drm5rA7MwIlE/9sfSW11k9o/FZQLuLNw8Pm+3IHXZglQpf3LV7iLz/RFIlv3fpG0uSoXelA24M/VBrWGBuXAa0uXZgXQDkCqAQGJXGy4KvHieAHBhuX6vo5naDxQW4KvFzAYg/rJFAuh5tAowwCzQ6Ec5lgYYUEuCSJJFgAGxF6gAhwsAg3nWogKU+9NgqPWBTBJFMCSeoAM83weGSpwOYGRgmH2DdIDlRIThLAilH/g0TQkwn2QYogQEwIZKlID6P9gHUhkxAsJ7duZbVi0JQ3zIqItuebp0uHXlI5MCREnLChr51Ty/K13jP96th+e5N7BFQSvez7+BMYEBYZEHBQoCTPC4OE5+FGgo+TMAqPJdqPENfMhNZyp590HOVU7m1urcWs1NHln/27sFeVfpIO/Zgp1BV4BfSl4tWHKX0MKeXWTIGJbFt9zqaj1gdQufFnfVm631o7IiARDiVa6WfAMEA9K4b0CFX53x7yKfogAKoAAdALhM+SsOOWdCIsB8YNIhz43Lc9GapzynokgmwHFYS0uMosriuIfRsp1+0DWhGlkBFIAcsN7iWtqAs+VFI3BbugVr4uFHRRExwOSUpETRatr+KvhXRv7E613VyAqgAP+DV6hTDtnhlYw8C3Y46cpKdJHjP416qNugTA3oIRtwCCxYdXpdGnL1KPf7gbEbWOd/o9FCwFNZlSoUQAH+EwNO3d6fWUg6YP0Z+0fr576X7qL7OCUVRZ0BdHFKUqKo/FPRVtpD0A/Ke1QjK4ACKIACKIACtP8GKxPAX8Ym/hwoXtvCV5H13wbcnQMnJExbKg+2tqGSkTEvqkyofvBveEfbkGQ7ayw9AOqT7awS9eCiMNytXHMPqLrTUaJu5Lx3QNzZRUtt0PnJkoW3lDbT0t6w+7Xd7QC8LSqe5tV2+17PGuT/jUsuLDD4bSyIooLHtUdN0XdwF9fXHl8UGXCdH0RMsE/pO5EBgu0BOvtYoOBGnFu9W/D454awK08ZrRHV/A1hiFFvMoE+Tak/aLFsmBLAupnLj0keZQ367Vt/EAKmH2M4RmnBJWjR+ADdhrRgb5XBzNMZUE3DwKxBB/giDwb9Ch1g1oIWJdsau7E5Vt+FP1fniABfVktggJ6j8lDOAhhQiRWJPFTIdGgDNGj6WrC3ujmz63uPwoDzicbU8UyMAlCINACV3jH5+mfmMs3J70cXpY9rwZNHbUcZ1EY//F0y4OeVc/bp+5m9kvtCz3Bk64kbZu0tmaEaPGJlOnykBy69LjGSZt441rFjVZozR3304pgs/Qcsx7NzkrlDUf8tve1oG/LDeTTq44XuAn1JHWqdts6DAAAAAElFTkSuQmCC" | base64 -d > icon-192.png
-          echo "iVBORw0KGgoAAAANSUhEUgAAAgAAAAIABAMAAAAGVsnJAAAAMFBMVEX+2Er+/v4PExcAAAABqGJOUVT/7FlQSCWHdjHCpj3//Bv/2En/2Uq96Naqkzj/uz2S/ZNfAAAAEHRSTlP+//8A//8P////Almf//8ECcmfXAAADbtJREFUeNrtnX9sW9UVx4/vs2NC3DYrkxCtJoWpiP4yNXJDm45ob3OlokpFrkqh0EUrWqVBabSogf1FxjQ0Jn5ss5SOdWqRuoHExBRkLRJbUcu8pW2aphYP3DUgKrCYAgUGNcVdSOIX748kjRPbyUtyr/Puvd/zTyTn5ebdj7/nnHvvO/c+T5gcW/MD1SEy6rfXrid32rn8Zx0W2U/sXuX8bzyOAbRujZBR/6BbO38NwqcdFl3c3cMbgH1HksL3biYZrPdwksIvhLgCuHiPJUv3xxAYr0f4AfCvTRpPydN9IqLeQ1a4McYJgB22Nu40SS4LvNJmJENcALTa7ZJ9/eMi6Av1cABw50njGZNktMB9VlfjvAGEkxt/R7Laa23h5AyXsBl+35dskLf/tLU92Tw/BaSCDQdJZjvdHExNe4F3ev3T05ul7j9
+          cat > mk.py <<'EOF'
+          import zlib, struct
+          def rr(x,y,a,b,c,d,r):
+              if x<a or x>c or y<b or y>d: return False
+              dx=max(a+r-x,0,x-(c-r)); dy=max(b+r-y,0,y-(d-r))
+              return dx*dx+dy*dy<=r*r
+          def make(n,S,full):
+              rows=[]
+              for y in range(S):
+                  row=bytearray([0])
+                  for x in range(S):
+                      u=x/S; v=y/S; k=0.78 if full else 1.0
+                      p=0.5+(u-0.5)/k; q=0.5+(v-0.5)/k
+                      c=(0,0,0,0)
+                      if full or rr(u,v,0,0,1,1,0.22): c=(255,216,74,255)
+                      if rr(p,q,.30,.16,.70,.84,.07): c=(16,20,24,255)
+                      if rr(p,q,.34,.23,.66,.74,.025): c=(255,255,255,255)
+                      for i,t in enumerate((.31,.40,.49,.58)):
+                          if rr(p,q,.39,t,.61 if i%2==0 else .54,t+.035,.012): c=(0,168,98,255) if i==3 else (16,20,24,255)
+                      if rr(p,q,.45,.77,.55,.80,.01): c=(255,216,74,255)
+                      row+=bytes(c)
+                  rows.append(bytes(row))
+              raw=zlib.compress(b''.join(rows),9)
+              def ch(t,d): return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+              open(n,'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',S,S,8,6,0,0,0))+ch(b'IDAT',raw)+ch(b'IEND',b''))
+          make('icon-192.png',192,False)
+          make('icon-512.png',512,False)
+          make('icon-maskable-512.png',512,True)
+          EOF
+          python3 mk.py
+          rm mk.py
+          git config user.name icons-bot
+          git config user.email icons-bot@users.noreply.github.com
+          git add icon-192.png icon-512.png icon-maskable-512.png
+          git commit -m "add png icons" || exit 0
+          git push
