@@ -375,7 +375,7 @@ function rcptCanvas(c,p){const r=rcptData(c,p),W=1080,F='"IBM Plex Sans Arabic",
   x.fillStyle='#f5f5f1';rr(70,300,W-140,220,28);x.fill();
   x.fillStyle='#5d6670';x.textAlign='right';x.font='500 34px '+F;x.fillText('المبلغ المستلم',W-110,368);
   x.fillStyle='#00875a';x.font='700 88px '+F;x.fillText(mtxt(num(p.amount)),W-110,475);
-  let y=620;rows.forEach(([a,b])=>{x.fillStyle='#5d6670';x.font='500 34px '+F;x.textAlign='right';x.fillText(a,W-70,y);x.fillStyle='#101418';x.font='700 38px '+F;x.textAlign='left';x.fillText(String(b),70,y);x.fillStyle='#e4e5e0';x.fillRect(70,y+34,W-140,2);y+=96});
+  let y=620;rows.forEach(([a,b])=>{x.fillStyle='#5d6670';x.font='500 34px '+F;x.textAlign='right';x.fillText(a,W-70,y);x.fillStyle='#101418';x.font='700 38px '+F;x.textAlign='left';x.direction=/^[+\d\s()\-]+$/.test(String(b))?'ltr':'rtl';x.fillText(String(b),70,y);x.direction='rtl';x.fillStyle='#e4e5e0';x.fillRect(70,y+34,W-140,2);y+=96});
   const pct=r.k.fin?Math.min(1,r.cum/r.k.fin):1,bw=W-140;y+=4;x.fillStyle='#eceee8';rr(70,y,bw,26,13);x.fill();if(pct>0){x.fillStyle='#00875a';rr(70+bw*(1-pct),y,Math.max(26,bw*pct),26,13);x.fill()}
   x.fillStyle='#5d6670';x.font='500 30px '+F;x.textAlign='right';x.fillText('نسبة التسديد '+Math.round(pct*100)+'%',W-70,y+76);
   x.fillStyle='#101418';x.fillRect(0,H-110,W,110);x.fillStyle='#ffffff';x.textAlign='center';x.font='500 34px '+F;x.fillText('شكراً لتعاملكم معنا',W/2,H-44);
