@@ -176,7 +176,7 @@ const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const addP=(s,i,per)=>{if(per==='week')return addD(s,7*i);if(per==='2week')return addD(s,14*i);const d=pd(s),day=d.getDate(),t=new Date(d.getFullYear(),d.getMonth()+i,1),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(day,last));return ds(t)};
 const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const MN=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
-const fd=s=>{if(!s)return'—';const d=pd(s);return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()};
+const fd=s=>{if(!s)return'—';const d=pd(s);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>Math.round(Number(String(v??'').replace(/[^\d.]/g,''))||0);
 const PER={month:'شهري',week:'أسبوعي','2week':'كل أسبوعين',once:'دفعة واحدة'};
@@ -275,10 +275,10 @@ function log(){
   const [y,m]=mon.split('-').map(Number),P=C.flatMap(c=>c.pays.map(p=>[c,p])).filter(([,p])=>String(p.date).slice(0,7)===mon).sort((a,b)=>a[1].date<b[1].date?1:-1);
   const tot=P.reduce((s,[,p])=>s+num(p.amount),0);
   const sales=C.flatMap(c=>c.debts).filter(d=>String(d.date).slice(0,7)===mon);
-  const months=[];for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+'-'+pad(d.getMonth()+1);months.push([k,(d.getMonth()+1)+'/'+d.getFullYear(),C.reduce((s,c)=>s+c.pays.filter(p=>String(p.date).slice(0,7)===k).reduce((a,p)=>a+num(p.amount),0),0)])}
+  const months=[];for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+'-'+pad(d.getMonth()+1);months.push([k,d.getFullYear()+'/'+pad(d.getMonth()+1),C.reduce((s,c)=>s+c.pays.filter(p=>String(p.date).slice(0,7)===k).reduce((a,p)=>a+num(p.amount),0),0)])}
   const mx=Math.max(1,...months.map(x=>x[2]));
   let h='<h2 style="margin-top:4px">التحصيل خلال ٦ أشهر</h2><div class="mbars">'+months.map(x=>'<div class="mb"><span>'+x[1]+'</span><div class="t"><i style="width:'+Math.round(x[2]/mx*100)+'%"></i></div><b class="n">'+Math.round(x[2]).toLocaleString('en-US')+'</b></div>').join('')+'</div>';
-  h+='<div class="mnav"><button class="ib" data-mon="1" aria-label="الشهر التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button><b>شهر '+m+' / '+y+'</b><button class="ib" data-mon="-1" aria-label="الشهر السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"/></svg></button></div>';
+  h+='<div class="mnav"><button class="ib" data-mon="1" aria-label="الشهر التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button><b>'+y+'/'+pad(m)+'</b><button class="ib" data-mon="-1" aria-label="الشهر السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"/></svg></button></div>';
   h+='<div class="stats"><div class="st g"><b>'+money(tot)+'</b><span>محصّل</span></div><div class="st"><b class="n">'+P.length+'</b><span>عملية تسديد</span></div><div class="st"><b class="n">'+sales.length+'</b><span>بيع بالآجل</span></div></div>';
   h+=P.length?'<div class="list">'+P.map(([c,p])=>{const d=c.debts.find(x=>x.id===p.debt);return'<button class="row" data-open="'+esc(c.id)+'"><div class="av paid">'+ini(c.name)+'</div><div class="rm"><b>'+esc(c.name)+'</b><small>'+esc(fd(p.date))+' · '+esc(d?d.item:'')+'</small></div><div class="ra"><b style="color:var(--grn)">'+money(num(p.amount))+'</b></div></button>'}).join('')+'</div>':'<div class="empty">لا تسديدات في هذا الشهر.</div>';
   h+='<div class="btns" style="margin-top:16px"><button class="btn" data-act="report">نسخ كشف الديون</button></div>';
