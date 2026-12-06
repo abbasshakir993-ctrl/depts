@@ -176,7 +176,7 @@ const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const addP=(s,i,per)=>{if(per==='week')return addD(s,7*i);if(per==='2week')return addD(s,14*i);const d=pd(s),day=d.getDate(),t=new Date(d.getFullYear(),d.getMonth()+i,1),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(day,last));return ds(t)};
 const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const MN=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
-const fd=s=>{if(!s)return'—';const d=pd(s);return d.getDate()+' '+MN[d.getMonth()]+' '+d.getFullYear()};
+const fd=s=>{if(!s)return'—';const d=pd(s);return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>Math.round(Number(String(v??'').replace(/[^\d.]/g,''))||0);
 const PER={month:'شهري',week:'أسبوعي','2week':'كل أسبوعين',once:'دفعة واحدة'};
@@ -275,10 +275,10 @@ function log(){
   const [y,m]=mon.split('-').map(Number),P=C.flatMap(c=>c.pays.map(p=>[c,p])).filter(([,p])=>String(p.date).slice(0,7)===mon).sort((a,b)=>a[1].date<b[1].date?1:-1);
   const tot=P.reduce((s,[,p])=>s+num(p.amount),0);
   const sales=C.flatMap(c=>c.debts).filter(d=>String(d.date).slice(0,7)===mon);
-  const months=[];for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+'-'+pad(d.getMonth()+1);months.push([k,MN[d.getMonth()],C.reduce((s,c)=>s+c.pays.filter(p=>String(p.date).slice(0,7)===k).reduce((a,p)=>a+num(p.amount),0),0)])}
+  const months=[];for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1);const k=d.getFullYear()+'-'+pad(d.getMonth()+1);months.push([k,(d.getMonth()+1)+'/'+d.getFullYear(),C.reduce((s,c)=>s+c.pays.filter(p=>String(p.date).slice(0,7)===k).reduce((a,p)=>a+num(p.amount),0),0)])}
   const mx=Math.max(1,...months.map(x=>x[2]));
   let h='<h2 style="margin-top:4px">التحصيل خلال ٦ أشهر</h2><div class="mbars">'+months.map(x=>'<div class="mb"><span>'+x[1]+'</span><div class="t"><i style="width:'+Math.round(x[2]/mx*100)+'%"></i></div><b class="n">'+Math.round(x[2]).toLocaleString('en-US')+'</b></div>').join('')+'</div>';
-  h+='<div class="mnav"><button class="ib" data-mon="1" aria-label="الشهر التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button><b>'+MN[m-1]+' '+y+'</b><button class="ib" data-mon="-1" aria-label="الشهر السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"/></svg></button></div>';
+  h+='<div class="mnav"><button class="ib" data-mon="1" aria-label="الشهر التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg></button><b>شهر '+m+' / '+y+'</b><button class="ib" data-mon="-1" aria-label="الشهر السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"/></svg></button></div>';
   h+='<div class="stats"><div class="st g"><b>'+money(tot)+'</b><span>محصّل</span></div><div class="st"><b class="n">'+P.length+'</b><span>عملية تسديد</span></div><div class="st"><b class="n">'+sales.length+'</b><span>بيع بالآجل</span></div></div>';
   h+=P.length?'<div class="list">'+P.map(([c,p])=>{const d=c.debts.find(x=>x.id===p.debt);return'<button class="row" data-open="'+esc(c.id)+'"><div class="av paid">'+ini(c.name)+'</div><div class="rm"><b>'+esc(c.name)+'</b><small>'+esc(fd(p.date))+' · '+esc(d?d.item:'')+'</small></div><div class="ra"><b style="color:var(--grn)">'+money(num(p.amount))+'</b></div></button>'}).join('')+'</div>':'<div class="empty">لا تسديدات في هذا الشهر.</div>';
   h+='<div class="btns" style="margin-top:16px"><button class="btn" data-act="report">نسخ كشف الديون</button></div>';
@@ -359,10 +359,35 @@ function submitPay(F){
   const p={id:uid(),debt:d.id,amount:a,date:$('#pT').value||today(),note:$('#pN').value.trim()};
   c.pays.push(p);put(c);close();render();toast('تم تسجيل التسديد');receipt(c.id,p.id);
 }
-function receiptTxt(c,p){const d=c.debts.find(x=>x.id===p.debt),k=calc(d,c.pays);return S.shop+'\nوصل استلام\n────────────\nالزبون: '+c.name+'\nالجهاز: '+(d?d.item:'')+'\nالمبلغ المستلم: '+mtxt(num(p.amount))+'\nالتاريخ: '+fd(p.date)+(p.note?'\nملاحظة: '+p.note:'')+'\nالمتبقي بعد التسديد: '+mtxt(k.rem)+(k.next?'\nالقسط القادم: '+mtxt(k.next.amt-k.next.got)+' بتاريخ '+fd(k.next.due):'\nتم تسديد الدين بالكامل ✓')+'\n────────────\nشكراً لتعاملكم معنا'}
-let lastTxt='';
-function receipt(cid,pid){const c=getC(cid),p=c&&c.pays.find(x=>x.id===pid);if(!p)return;lastTxt=receiptTxt(c,p);
-  sheet('<h3>وصل التسديد</h3><div class="rcpt">'+esc(lastTxt)+'</div><div class="btns" style="margin-top:12px"><button class="btn" data-act="copy">نسخ الوصل</button>'+(c.phone?'<a class="btn y" href="'+esc(waLink(c.phone,lastTxt))+'" target="_blank" rel="noopener">إرسال بالواتساب</a>':'')+'</div><button class="btn" style="width:100%;margin-top:8px" data-act="close">تم</button>')}
+function rcptData(c,p){const d=c.debts.find(x=>x.id===p.debt)||{id:'',total:0,down:0,n:1,period:'once',start:p.date,item:''},k=calc(d,c.pays);
+  const ps=c.pays.filter(x=>x.debt===p.debt).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);let cum=0;for(const x of ps){cum+=num(x.amount);if(x.id===p.id)break}
+  let acc=0,covered=0,next=null;for(const x of k.sch){acc+=x.amt;if(acc<=cum)covered++;else if(!next)next={due:x.due,amt:Math.min(x.amt,acc-cum)}}
+  return{d,k,cum,paidAll:num(d.down)+cum,covered,rem:Math.max(0,k.fin-cum),next}}
+function receiptTxt(c,p){const r=rcptData(c,p);return S.shop+'\nوصل استلام\n────────────\nالزبون: '+c.name+'\nالجهاز: '+r.d.item+'\nالمبلغ المستلم: '+mtxt(num(p.amount))+'\nتاريخ التسديد: '+fd(p.date)+(p.note?'\nملاحظة: '+p.note:'')+'\nالأقساط المسددة: '+r.covered+' من '+r.k.n+'\nمجموع الواصل: '+mtxt(r.paidAll)+'\nالمتبقي: '+mtxt(r.rem)+(r.next?'\nالقسط القادم: '+mtxt(r.next.amt)+' بتاريخ '+fd(r.next.due):'\nتم تسديد الدين بالكامل ✓')+'\n────────────\nشكراً لتعاملكم معنا'}
+function rcptCanvas(c,p){const r=rcptData(c,p),W=1080,F='"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif';
+  const rows=[['الزبون',c.name],['رقم الهاتف',c.phone||'—'],['الجهاز',r.d.item||'—'],['تاريخ التسديد',fd(p.date)]];if(p.note)rows.push(['ملاحظة',p.note]);
+  rows.push(['الأقساط المسددة',r.covered+' من '+r.k.n],['مجموع الواصل',mtxt(r.paidAll)],['المتبقي',mtxt(r.rem)],['القسط القادم',r.next?mtxt(r.next.amt)+'  ('+fd(r.next.due)+')':'تم التسديد بالكامل ✓']);
+  const H=620+rows.length*96+260,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.direction='rtl';
+  const rr=(a,b,w,h,q)=>{x.beginPath();x.moveTo(a+q,b);x.arcTo(a+w,b,a+w,b+h,q);x.arcTo(a+w,b+h,a,b+h,q);x.arcTo(a,b+h,a,b,q);x.arcTo(a,b,a+w,b,q);x.closePath()};
+  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.fillStyle='#ffd84a';x.fillRect(0,0,W,250);
+  x.fillStyle='#101418';x.textAlign='right';x.font='700 58px '+F;x.fillText(S.shop,W-70,118);x.font='500 36px '+F;x.fillText('وصل استلام',W-70,186);
+  x.textAlign='left';x.font='500 30px '+F;x.fillText('رقم الوصل '+String(p.id).slice(-5).toUpperCase(),70,118);x.fillText(fd(today()),70,186);
+  x.fillStyle='#f5f5f1';rr(70,300,W-140,220,28);x.fill();
+  x.fillStyle='#5d6670';x.textAlign='right';x.font='500 34px '+F;x.fillText('المبلغ المستلم',W-110,368);
+  x.fillStyle='#00875a';x.font='700 88px '+F;x.fillText(mtxt(num(p.amount)),W-110,475);
+  let y=620;rows.forEach(([a,b])=>{x.fillStyle='#5d6670';x.font='500 34px '+F;x.textAlign='right';x.fillText(a,W-70,y);x.fillStyle='#101418';x.font='700 38px '+F;x.textAlign='left';x.fillText(String(b),70,y);x.fillStyle='#e4e5e0';x.fillRect(70,y+34,W-140,2);y+=96});
+  const pct=r.k.fin?Math.min(1,r.cum/r.k.fin):1,bw=W-140;y+=4;x.fillStyle='#eceee8';rr(70,y,bw,26,13);x.fill();if(pct>0){x.fillStyle='#00875a';rr(70+bw*(1-pct),y,Math.max(26,bw*pct),26,13);x.fill()}
+  x.fillStyle='#5d6670';x.font='500 30px '+F;x.textAlign='right';x.fillText('نسبة التسديد '+Math.round(pct*100)+'%',W-70,y+76);
+  x.fillStyle='#101418';x.fillRect(0,H-110,W,110);x.fillStyle='#ffffff';x.textAlign='center';x.font='500 34px '+F;x.fillText('شكراً لتعاملكم معنا',W/2,H-44);
+  return cv}
+let lastTxt='',lastCv=null,lastName='';
+function receipt(cid,pid){const c=getC(cid),p=c&&c.pays.find(x=>x.id===pid);if(!p)return;lastTxt=receiptTxt(c,p);lastName='وصل-'+c.name+'-'+p.date+'.png';
+  sheet('<h3>وصل التسديد</h3><div id="rcImg" class="rcpt" style="padding:6px;text-align:center">جارٍ تجهيز الصورة…</div><p class="note" style="text-align:center">تكدر تدوس مطوّل على الصورة وتحفظها</p><div class="btns" style="margin-top:8px"><button class="btn y" data-act="shareimg">مشاركة الصورة</button><button class="btn" data-act="saveimg">حفظ الصورة</button></div><div class="btns" style="margin-top:8px"><button class="btn" data-act="copy">نسخ كنص</button>'+(c.phone?'<a class="btn" href="'+esc(waLink(c.phone,lastTxt))+'" target="_blank" rel="noopener">واتساب كنص</a>':'')+'</div><button class="btn" style="width:100%;margin-top:8px" data-act="close">تم</button>');
+  const go=()=>{try{lastCv=rcptCanvas(c,p);const im=new Image();im.src=lastCv.toDataURL('image/png');im.alt='وصل';im.style.cssText='width:100%;border-radius:10px;display:block';const b=$('#rcImg');if(b){b.textContent='';b.appendChild(im)}}catch(e){const b=$('#rcImg');if(b)b.textContent=lastTxt}};
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go)}
+function imgBlob(){return new Promise(r=>lastCv?lastCv.toBlob(r,'image/png'):r(null))}
+async function shareImg(){const b=await imgBlob();if(!b)return;try{const f=new File([b],lastName,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'وصل تسديد'});return}}catch(e){if(e&&e.name==='AbortError')return}saveImg(b)}
+async function saveImg(b){b=b||await imgBlob();if(!b)return;try{const u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=lastName;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('تم حفظ الصورة')}catch(e){toast('دوس مطوّل على الصورة واحفظها')}}
 function custForm(cid){const c=getC(cid);
   sheet('<h3>تعديل بيانات الزبون</h3><form id="custF" class="f" novalidate><label>الاسم *<input id="cN" value="'+esc(c.name)+'"></label><label>رقم الهاتف<input id="cP" type="tel" dir="ltr" value="'+esc(c.phone)+'"></label><label>العنوان<input id="cA" value="'+esc(c.addr)+'"></label><label>ملاحظات<textarea id="cO">'+esc(c.note)+'</textarea></label><p class="err" id="err"></p><div class="btns"><button type="button" class="btn red" data-act="delc">حذف الزبون</button><button class="btn pri">حفظ</button></div></form>')}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'تم النسخ')}catch(e){sheet('<h3>انسخ النص يدوياً</h3><textarea style="min-height:240px" readonly>'+esc(t)+'</textarea><button class="btn" style="width:100%;margin-top:8px" data-act="close">إغلاق</button>')}}
@@ -399,6 +424,8 @@ document.addEventListener('click',e=>{
   if(a==='editd'&&c)return saleForm(c.id,t.dataset.d);
   if(a==='rcpt'&&c)return receipt(c.id,t.dataset.p);
   if(a==='copy')return copy(lastTxt,'تم نسخ الوصل');
+  if(a==='shareimg')return shareImg();
+  if(a==='saveimg')return saveImg();
   if(a==='yes'){const f=yes;yes=null;close();return f&&f()}
   if(a==='delp'&&c)return ask('حذف هذا التسديد؟ سيرجع المبلغ إلى ذمة الزبون.',()=>{c.pays=c.pays.filter(p=>p.id!==t.dataset.p);put(c);render();toast('تم حذف التسديد')});
   if(a==='deld'&&c)return ask('حذف هذا الدين مع كل تسديداته؟',()=>{c.debts=c.debts.filter(d=>d.id!==t.dataset.d);c.pays=c.pays.filter(p=>p.debt!==t.dataset.d);put(c);render();toast('تم حذف الدين')});
