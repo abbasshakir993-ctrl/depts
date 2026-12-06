@@ -198,8 +198,8 @@ function setMode(t,on){$('#mode').innerHTML='<span class="dot'+(on?' on':'')+'">
 
 /* ---------- calculations ---------- */
 function calc(d,pays){
-  const fin=Math.max(0,num(d.total)-num(d.down)),n=d.period==='once'?1:Math.max(1,num(d.n)||1);
-  let base=Math.floor(fin/n/250)*250;if(!base)base=Math.floor(fin/n);
+  const fin=Math.max(0,num(d.total)-num(d.down)),A=d.period==='once'?0:num(d.amt),n=d.period==='once'?1:A>0?Math.min(120,Math.max(1,Math.ceil(fin/A))):Math.max(1,num(d.n)||1);
+  let base=A>0?Math.min(A,fin):Math.floor(fin/n/250)*250;if(!base)base=Math.floor(fin/n);
   const paid=pays.filter(p=>p.debt===d.id).reduce((s,p)=>s+num(p.amount),0),t=today(),sch=[];
   let acc=0,overdue=0,next=null;
   for(let i=0;i<n;i++){const a=i<n-1?base:fin-base*(n-1),before=acc;acc+=a;const x={i,due:addP(d.start||t,i,d.period),amt:a};x.got=Math.max(0,Math.min(a,paid-before));x.st=x.got>=a?'paid':x.due<t?'late':x.got>0?'part':'soon';if(x.st==='late')overdue+=a-x.got;if(!next&&x.st!=='paid')next=x;sch.push(x)}
@@ -313,17 +313,18 @@ function saleForm(cid,did){
   if(!c)h+='<label>الزبون<select id="fC"><option value="">— زبون جديد —</option>'+C.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' '+esc(x.phone)+'</option>').join('')+'</select></label><div id="newC" class="f"><label>اسم الزبون *<input id="fN" autocomplete="off"></label><div class="f2"><label>رقم الهاتف<input id="fP" type="tel" inputmode="tel" dir="ltr" placeholder="07xx xxx xxxx"></label><label>العنوان<input id="fA"></label></div></div>';
   h+='<div class="f2"><label>الجهاز *<input id="fI" value="'+esc(v.item)+'" placeholder="iPhone 15 Pro"></label><label>IMEI<input id="fM" value="'+esc(v.imei)+'" inputmode="numeric" dir="ltr"></label></div>';
   h+='<div class="f2"><label>سعر البيع *<input id="fT" class="num" inputmode="numeric" value="'+f(v.total)+'"></label><label>المقدّمة (العربون)<input id="fD" class="num" inputmode="numeric" value="'+f(v.down)+'"></label></div>';
-  h+='<div class="f2"><label>طريقة التسديد<select id="fR">'+Object.entries(PER).map(([k,l])=>'<option value="'+k+'"'+(v.period===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><label>عدد الأقساط<input id="fK" type="number" min="1" max="60" inputmode="numeric" value="'+esc(v.n)+'"></label></div>';
+  h+='<div class="f2"><label>طريقة التسديد<select id="fR">'+Object.entries(PER).map(([k,l])=>'<option value="'+k+'"'+(v.period===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><label>عدد الأقساط<input id="fK" type="number" min="1" max="120" inputmode="numeric" value="'+esc(v.n)+'"></label></div>';
+  h+='<label>مبلغ القسط (اختياري)<input id="fQ" class="num" inputmode="numeric" placeholder="مثلاً 30,000" value="'+(num(v.amt)?num(v.amt).toLocaleString('en-US'):'')+'"></label><p class="note" style="margin:-6px 0 0">إذا كتبت مبلغ القسط، التطبيق يحسب عدد الأقساط بروحه.</p>';
   h+='<div class="f2"><label>تاريخ البيع<input id="fS" type="date" value="'+esc(v.date)+'"></label><label>أول قسط بتاريخ<input id="fF" type="date" value="'+esc(v.start)+'"></label></div>';
   h+='<label>الكفيل (اسم ورقم)<input id="fG" value="'+esc(v.guar||'')+'"></label><label>ملاحظات<input id="fO" value="'+esc(v.note||'')+'"></label><div class="prev" id="prev"></div><p class="err" id="err"></p><div class="btns"><button type="button" class="btn" data-act="close">إلغاء</button><button class="btn pri">'+(d?'حفظ التعديل':'حفظ الدين')+'</button></div></form>';
   sheet(h);prev();
 }
 function prev(){
-  const e=$('#prev');if(!e)return;const per=$('#fR').value,d={id:'x',total:num($('#fT').value),down:num($('#fD').value),n:num($('#fK').value)||1,period:per,start:$('#fF').value||today()};
-  $('#fK').disabled=per==='once';
+  const e=$('#prev');if(!e)return;const per=$('#fR').value,d={id:'x',total:num($('#fT').value),down:num($('#fD').value),n:num($('#fK').value)||1,amt:num($('#fQ').value),period:per,start:$('#fF').value||today()};
+  $('#fK').disabled=per==='once'||d.amt>0;$('#fQ').disabled=per==='once';
   const k=calc(d,[]);if(!d.total){e.innerHTML='<div><span>اكتب سعر البيع حتى يطلع جدول الأقساط</span></div>';return}
-  const last=k.sch[k.sch.length-1];
-  e.innerHTML='<div><span>المبلغ بالأقساط</span><b>'+money(k.fin)+'</b></div><div><span>'+(per==='once'?'الدفعة':'القسط '+PER[per])+'</span><b>'+money(k.base)+'</b></div>'+(k.n>1&&last.amt!==k.base?'<div><span>القسط الأخير</span><span>'+money(last.amt)+'</span></div>':'')+'<div><span>آخر قسط بتاريخ</span><span>'+esc(fd(last.due))+'</span></div>';
+  const last=k.sch[k.sch.length-1];if(d.amt>0&&per!=='once')$('#fK').value=k.n;
+  e.innerHTML='<div><span>عدد الأقساط</span><b>'+k.n+'</b></div>'+'<div><span>المبلغ بالأقساط</span><b>'+money(k.fin)+'</b></div><div><span>'+(per==='once'?'الدفعة':'القسط '+PER[per])+'</span><b>'+money(k.base)+'</b></div>'+(k.n>1&&last.amt!==k.base?'<div><span>القسط الأخير</span><span>'+money(last.amt)+'</span></div>':'')+'<div><span>آخر قسط بتاريخ</span><span>'+esc(fd(last.due))+'</span></div>';
 }
 function submitSale(F){
   const err=t=>{$('#err').textContent=t};
@@ -335,7 +336,7 @@ function submitSale(F){
   if(down>total)return err('المقدّمة أكبر من سعر البيع');
   let c=cid?getC(cid):null;
   if(!c){c=clean({id:uid(),name:$('#fN').value.trim(),phone:$('#fP').value.trim(),addr:$('#fA').value.trim(),created:today()});C.push(c)}
-  const per=$('#fR').value,d={id:did||uid(),item,imei:$('#fM').value.trim(),total,down,period:per,n:per==='once'?1:Math.min(60,Math.max(1,num($('#fK').value)||1)),date:$('#fS').value||today(),start:$('#fF').value||today(),guar:$('#fG').value.trim(),note:$('#fO').value.trim()};
+  const per=$('#fR').value,d={id:did||uid(),item,imei:$('#fM').value.trim(),total,down,period:per,amt:per==='once'?0:num($('#fQ').value),n:per==='once'?1:Math.min(120,Math.max(1,num($('#fK').value)||1)),date:$('#fS').value||today(),start:$('#fF').value||today(),guar:$('#fG').value.trim(),note:$('#fO').value.trim()};
   if(did)c.debts=c.debts.map(x=>x.id===did?d:x);else c.debts.push(d);
   put(c);close();go('one',c.id);toast(did?'تم حفظ التعديل':'تم تسجيل الدين');
 }
