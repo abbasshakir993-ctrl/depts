@@ -292,6 +292,8 @@ function log(){
 }
 function settings(){
   return'<div class="f"><h2 style="margin:4px 0 0">بيانات المحل</h2><label>اسم المحل<input id="sShop" value="'+esc(S.shop)+'"></label><label>العملة<input id="sCur" value="'+esc(S.cur)+'"></label><label>رسالة التذكير بالواتساب<textarea id="sMsg">'+esc(S.msg)+'</textarea></label><p class="note" style="margin:0">الكلمات بين الأقواس تتبدّل تلقائياً: {name} الاسم، {amount} مبلغ القسط، {date} تاريخه، {rem} المتبقي، {shop} اسم المحل.</p><button class="btn pri" data-act="saveS">حفظ الإعدادات</button>'
+  +(isOwner?'<h2>تفعيل لشخص ثاني</h2><p class="note" style="margin:0">اكتب رقم الجهاز اللي يدزه إلك الشخص، ويطلعلك كوده.</p><div class="btns"><input id="genId" placeholder="رقم الجهاز" style="flex:1;direction:ltr;text-align:center;text-transform:uppercase"><button class="btn pri" data-act="gencode">طلّع الكود</button></div><p id="genOut" class="note"></p><button class="btn sm" data-act="copygen">نسخ الكود</button>':'')
+  +'<h2>قفل التطبيق</h2>'+(S.pin?'<p class="note" style="margin:0">القفل شغّال 🔒 التطبيق يطلب الرقم السري كل ما ينفتح.</p><div class="btns"><button class="btn" data-act="lock">قفل هسه</button><button class="btn red" data-act="delpin">إلغاء القفل</button></div><details><summary>تغيير الرقم السري</summary>':'<p class="note" style="margin:0">حط رقم سري، والتطبيق ما ينفتح إلا بي.</p>')+'<div class="f2"><label>رقم سري جديد<input id="pin1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><label>أعد كتابته<input id="pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label></div><button class="btn pri" style="width:100%;margin-top:8px" data-act="setpin">'+(S.pin?'حفظ الرقم الجديد':'تفعيل القفل')+'</button>'+(S.pin?'</details>':'')+'<p class="note" style="margin:0">انتبه: إذا نسيت الرقم ما تكدر تفتح التطبيق، فخلّي عندك نسخة احتياطية.</p>'
   +'<h2>الحفظ والنسخ الاحتياطي</h2><p class="note" style="margin:0">'+(cloud?'البيانات محفوظة على حسابك، وتظهر لك من الموبايل والحاسبة.':'البيانات محفوظة على هذا المتصفح فقط. خذ نسخة احتياطية بشكل دوري.')+'</p><div class="btns"><button class="btn" data-act="dl">تنزيل نسخة احتياطية</button><button class="btn" data-act="backup">نسخ</button><label class="btn" style="color:var(--ink)">استيراد ملف<input type="file" id="imp" accept=".json,.txt,application/json" hidden></label></div><label>أو الصق النسخة الاحتياطية هنا<textarea id="impTxt" placeholder="{…}"></textarea></label><button class="btn" data-act="impTxt">استيراد النص</button>'
   +'<h2>أدوات</h2><div class="btns"><button class="btn" data-act="demo">إضافة بيانات تجريبية</button><button class="btn red" data-act="wipe">مسح كل البيانات</button></div><p class="note">'+C.length+' زبون · '+C.reduce((s,c)=>s+c.debts.length,0)+' دين · '+C.reduce((s,c)=>s+c.pays.length,0)+' تسديد</p></div>';
 }
@@ -415,6 +417,37 @@ function demo(){const t=today(),m=(i)=>addP(t,i,'month'),w=i=>addP(t,i,'week');
 function report(){const L=C.map(c=>[c,sum(c)]).filter(([,s])=>s.rem>0).sort((a,b)=>b[1].rem-a[1].rem);
   return S.shop+' — كشف الديون بتاريخ '+fd(today())+'\n\n'+L.map(([c,s],i)=>(i+1)+'. '+c.name+' ('+(c.phone||'-')+')\n   المتبقي: '+mtxt(s.rem)+(s.od?' | المتأخر: '+mtxt(s.od):'')+(s.next?' | القسط القادم: '+fd(s.next.due):'')).join('\n')+'\n\nالمجموع: '+mtxt(L.reduce((a,[,s])=>a+s.rem,0))}
 
+/* ---------- activation ---------- */
+const ACT_SEC='51a0fd87325fe6002e4f',ACT_MASTER='ed7598c2ba14afa0b9fe00dcd39d35227e2a3650bac165aed3b2b85c9ee0657f';
+async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}}
+function devId(){let d='';try{d=localStorage.getItem('dev_id')||''}catch(e){}if(!d){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';d=Array.from({length:6},()=>A[Math.floor(Math.random()*A.length)]).join('');try{localStorage.setItem('dev_id',d)}catch(e){}}return d}
+async function codeFor(id){const h=await sha(ACT_SEC+':'+String(id).trim().toUpperCase());return String(parseInt(h.slice(0,10),16)%100000000).padStart(8,'0')}
+let isOwner=false,activated=false;
+async function checkAct(){let a=null;try{a=JSON.parse(localStorage.getItem('act')||'null')}catch(e){}
+  if(a&&a.owner&&await sha('debts-master:'+a.code)===ACT_MASTER){isOwner=true;return true}
+  if(a&&a.code&&a.code===await codeFor(devId()))return true;return false}
+function showAct(){const L=document.createElement('div');L.id='actScr';L.style.cssText='position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center';
+  L.innerHTML='<div style="font-size:44px">🔑</div><b style="font-size:20px">دفتر الديون</b><span style="color:var(--mute);max-width:320px">هذا التطبيق يحتاج <b style="display:inline">كود تفعيل</b>. دز رقم جهازك لصاحب التطبيق حتى يعطيك الكود.</span><div style="background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 18px"><span style="color:var(--mute);font-size:13px">رقم جهازك</span><div class="n" style="font-size:28px;font-weight:700;letter-spacing:3px">'+devId()+'</div></div><button class="btn sm" data-act="copydev">نسخ رقم الجهاز</button><input id="actCode" inputmode="numeric" maxlength="8" placeholder="كود التفعيل" style="max-width:260px;text-align:center;font-size:22px;letter-spacing:3px;direction:ltr"><p id="actErr" class="err" style="margin:0"></p><button class="btn pri" style="min-width:220px" data-act="activate">تفعيل</button>';
+  document.body.appendChild(L)}
+async function doActivate(){const v=($('#actCode').value||'').replace(/\D/g,'');if(!v)return;
+  if(await sha('debts-master:'+v)===ACT_MASTER){try{localStorage.setItem('act',JSON.stringify({owner:true,code:v}))}catch(e){}isOwner=true}
+  else if(v===await codeFor(devId())){try{localStorage.setItem('act',JSON.stringify({code:v}))}catch(e){}}
+  else{$('#actErr').textContent='الكود غلط';return}
+  activated=true;const L=$('#actScr');if(L)L.remove();render();showLock();toast('تم التفعيل ✓')}
+async function genCode(){const id=($('#genId').value||'').trim().toUpperCase();if(id.length<4)return toast('اكتب رقم الجهاز');const c=await codeFor(id);$('#genOut').innerHTML='كود التفعيل لجهاز <b class="n">'+esc(id)+'</b>: <b class="n" style="font-size:22px">'+c+'</b>';lastGen=c}
+let lastGen='';
+/* ---------- lock ---------- */
+async function hashPin(v){const t='debts-pin:'+v;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const ch of t)h=(h*33+ch.charCodeAt(0))>>>0;return 'h'+h}}
+let locked=false,pinBuf='',hiddenAt=0;
+function showLock(){if(!S.pin||locked||!activated)return;locked=true;pinBuf='';let L=$('#lockScr');if(!L){L=document.createElement('div');L.id='lockScr';document.body.appendChild(L)}
+  L.style.cssText='position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px';
+  L.innerHTML='<div style="font-size:44px">🔒</div><b style="font-size:20px">'+esc(S.shop)+'</b><span style="color:var(--mute)">اكتب الرقم السري</span><div id="lkDots" style="display:flex;gap:12px;min-height:18px"></div><p id="lkErr" class="err" style="margin:0"></p><div style="display:grid;grid-template-columns:repeat(3,72px);gap:12px;direction:ltr">'+['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>'<button class="btn" style="height:64px;font-size:24px" data-k="'+k+'">'+k+'</button>').join('')+'</div>';drawDots()}
+function drawDots(){const d=$('#lkDots');if(d)d.innerHTML=Array.from({length:Math.max(4,pinBuf.length)},(_,i)=>'<i style="width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);display:block;background:'+(i<pinBuf.length?'var(--ink)':'transparent')+'"></i>').join('')}
+async function tryPin(){if(!pinBuf)return;if(await hashPin(pinBuf)===S.pin){locked=false;pinBuf='';const L=$('#lockScr');if(L)L.remove()}else{pinBuf='';drawDots();$('#lkErr').textContent='الرقم غلط، حاول مرة ثانية'}}
+document.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(!k||!locked)return;const v=k.dataset.k;$('#lkErr').textContent='';if(v==='⌫')pinBuf=pinBuf.slice(0,-1);else if(v==='✓'){tryPin();return}else if(pinBuf.length<8)pinBuf+=v;drawDots();if(S.pinLen&&pinBuf.length===S.pinLen)tryPin()},true);
+document.addEventListener('keydown',e=>{if(!locked)return;if(/^\d$/.test(e.key)&&pinBuf.length<8){pinBuf+=e.key;drawDots();if(S.pinLen&&pinBuf.length===S.pinLen)tryPin()}else if(e.key==='Backspace'){pinBuf=pinBuf.slice(0,-1);drawDots()}else if(e.key==='Enter')tryPin()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(S.pin&&hiddenAt&&Date.now()-hiddenAt>60000)showLock()});
+async function setPin(){const a=$('#pin1').value.trim(),b=$('#pin2').value.trim();if(!/^\d{4,8}$/.test(a))return toast('الرقم لازم يكون من 4 إلى 8 أرقام');if(a!==b)return toast('الرقمين مو نفس الشي');S.pin=await hashPin(a);S.pinLen=a.length;putS();render();toast('تم تفعيل القفل 🔒')}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act],[data-tab],[data-open],[data-filt],[data-mon],[data-amt]');if(!t)return;
@@ -439,6 +472,13 @@ document.addEventListener('click',e=>{
   if(a==='delp'&&c)return ask('حذف هذا التسديد؟ سيرجع المبلغ إلى ذمة الزبون.',()=>{c.pays=c.pays.filter(p=>p.id!==t.dataset.p);put(c);render();toast('تم حذف التسديد')});
   if(a==='deld'&&c)return ask('حذف هذا الدين مع كل تسديداته؟',()=>{c.debts=c.debts.filter(d=>d.id!==t.dataset.d);c.pays=c.pays.filter(p=>p.debt!==t.dataset.d);put(c);render();toast('تم حذف الدين')});
   if(a==='delc'&&c)return ask('حذف الزبون '+c.name+' وكل ديونه نهائياً؟',()=>{del(c.id);go('cust');toast('تم حذف الزبون')});
+  if(a==='setpin')return setPin();
+  if(a==='activate')return doActivate();
+  if(a==='copydev')return copy(devId(),'تم نسخ رقم الجهاز');
+  if(a==='gencode')return genCode();
+  if(a==='copygen')return lastGen&&copy(lastGen,'تم نسخ الكود');
+  if(a==='lock')return showLock();
+  if(a==='delpin')return ask('إلغاء القفل؟ التطبيق راح ينفتح بدون رقم سري.',()=>{S.pin='';S.pinLen=0;putS();render();toast('تم إلغاء القفل')},'نعم، ألغِ القفل');
   if(a==='saveS'){S.shop=$('#sShop').value.trim()||DEF.shop;S.cur=$('#sCur').value.trim()||DEF.cur;S.msg=$('#sMsg').value.trim()||DEF.msg;putS();render();return toast('تم حفظ الإعدادات')}
   if(a==='backup')return copy(JSON.stringify({app:'mobile-debts',at:today(),S,C}),'تم نسخ النسخة الاحتياطية — الصقها بملاحظة أو أرسلها لنفسك');
   if(a==='dl'){const b=new Blob([JSON.stringify({app:'mobile-debts',at:today(),S,C})],{type:'application/json'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='debts-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return toast('تم تنزيل النسخة الاحتياطية')}
@@ -476,7 +516,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#instBtn')&&inst){ins
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* ---------- start ---------- */
-render();setMode('محفوظ على هذا المتصفح',false);
+render();checkAct().then(ok=>{activated=ok;if(ok){showLock();render()}else showAct()});setMode('محفوظ على هذا المتصفح',false);
 (async()=>{
   try{if(!window.claude||!claude.use)return;db=await claude.use('db')}catch(e){db=null}
   if(!db)return setMode('محفوظ على هذا المتصفح',false);
@@ -491,7 +531,7 @@ render();setMode('محفوظ على هذا المتصفح',false);
     C=snap.docs.map(d=>clean({...JSON.parse(JSON.stringify(d.data())),id:d.id}));
     saveLocal();setMode('محفوظ على حسابك',true);render();
   },err=>{clearTimeout(timer);cloud=false;setMode('محفوظ على هذا المتصفح',false)});
-  db.doc('config/settings').onSnapshot(s=>{if(s.exists){S={...DEF,...JSON.parse(JSON.stringify(s.data()))};saveLocal();render()}},()=>{});
+  db.doc('config/settings').onSnapshot(s=>{if(s.exists){S={...DEF,...JSON.parse(JSON.stringify(s.data()))};saveLocal();render();showLock()}},()=>{});
 })();
 }
 </script>
