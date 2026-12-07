@@ -344,10 +344,11 @@ function dupShow(){const w=$('#dupW');if(!w)return;const c=($('#fC')&&$('#fC').v
 function syncFrom(d){const s=String(d.start||d.date||'');return s.slice(0,7)}
 function syncBad(c,d){const m=syncFrom(d);return c.pays.filter(p=>p.debt===d.id&&String(p.date).slice(0,7)<m)}
 function syncDates(c,d){const m=syncFrom(d);return[...new Set(c.pays.filter(p=>p.debt!==d.id&&p.date>=String(d.date||'')&&String(p.date).slice(0,7)>=m).map(p=>p.date))].filter(dt=>!c.pays.some(p=>p.debt===d.id&&p.date===dt)).sort()}
+function askAmt(t,def,fn,lbl){yes=fn;sheet('<h3>'+esc(t)+'</h3>'+(def!=null?'<label>مبلغ كل تسديد<input id="syA" class="num" inputmode="numeric" value="'+Math.round(def).toLocaleString('en-US')+'"></label><p class="note">تأكد من المبلغ، وغيّره إذا قسط هذا الجهاز غير شكل.</p>':'')+'<div class="btns" style="margin-top:10px"><button class="btn" data-act="close">إلغاء</button><button class="btn pri" data-act="yes">'+esc(lbl)+'</button></div>')}
 function syncPays(cid,did){const c=getC(cid),d=c&&c.debts.find(x=>x.id===did);if(!d)return;const bad=syncBad(c,d),ds=syncDates(c,d);if(!ds.length&&!bad.length)return toast('ماكو تواريخ جديدة');
   const inst=num(d.amt)||calc(d,c.pays).base;
-  ask((bad.length?'حذف '+bad.length+' تسديد مسجل لـ '+d.item+' قبل تاريخ أول قسط ('+fd(d.start)+')'+(ds.length?'، و':'؟'):'')+(ds.length?(bad.length?'':'')+'تسجيل '+ds.length+' تسديد لـ '+d.item+' بنفس تواريخ تسديدات أجهزته الثانية؟ كل تسديد '+mtxt(inst)+'.':''),()=>{let n=0;const B=new Set(bad.map(p=>p.id));c.pays=c.pays.filter(p=>!B.has(p.id));
-    for(const dt of ds){const r=calc(d,c.pays).rem,a=Math.min(inst,r);if(a<=0)break;const o=c.pays.find(p=>p.date===dt&&p.debt!==d.id)||{};c.pays.push({id:uid(),debt:d.id,amount:a,date:dt,note:'',way:o.way||'نقداً'});n++}
+  askAmt((bad.length?'حذف '+bad.length+' تسديد مسجل لـ '+d.item+' قبل تاريخ أول قسط ('+fd(d.start)+')'+(ds.length?'، و':'؟'):'')+(ds.length?(bad.length?'':'')+'تسجيل '+ds.length+' تسديد لـ '+d.item+' بنفس تواريخ تسديدات أجهزته الثانية؟':''),ds.length?inst:null,v=>{v=v||inst;let n=0;const B=new Set(bad.map(p=>p.id));c.pays=c.pays.filter(p=>!B.has(p.id));
+    for(const dt of ds){const r=calc(d,c.pays).rem,a=Math.min(v,r);if(a<=0)break;const o=c.pays.find(p=>p.date===dt&&p.debt!==d.id)||{};c.pays.push({id:uid(),debt:d.id,amount:a,date:dt,note:'',way:o.way||'نقداً'});n++}
     put(c);close();render();toast((bad.length?'انحذف '+bad.length+' · ':'')+'تم تسجيل '+n+' تسديد')},'نعم، رتّبها')}
 function submitSale(F){
   const err=t=>{$('#err').textContent=t};
@@ -519,7 +520,7 @@ document.addEventListener('click',e=>{
   if(a==='copy')return copy(lastTxt,'تم نسخ الوصل');
   if(a==='shareimg')return shareImg();
   if(a==='saveimg')return saveImg();
-  if(a==='yes'){const f=yes;yes=null;close();return f&&f()}
+  if(a==='yes'){const f=yes;yes=null;const v=$('#syA')?num($('#syA').value):0;close();return f&&f(v)}
   if(a==='delp'&&c)return ask('حذف هذا التسديد؟ سيرجع المبلغ إلى ذمة الزبون.',()=>{c.pays=c.pays.filter(p=>p.id!==t.dataset.p);put(c);render();toast('تم حذف التسديد')});
   if(a==='deld'&&c)return ask('حذف هذا الدين مع كل تسديداته؟',()=>{c.debts=c.debts.filter(d=>d.id!==t.dataset.d);c.pays=c.pays.filter(p=>p.debt!==t.dataset.d);put(c);render();toast('تم حذف الدين')});
   if(a==='delc'&&c)return ask('حذف الزبون '+c.name+' وكل ديونه نهائياً؟',()=>{del(c.id);go('cust');toast('تم حذف الزبون')});
