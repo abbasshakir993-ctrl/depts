@@ -203,6 +203,7 @@ function calc(d,pays){
   const paid=pays.filter(p=>p.debt===d.id).reduce((s,p)=>s+num(p.amount),0),t=today(),sch=[];
   let acc=0,overdue=0,next=null;
   for(let i=0;i<n;i++){const a=i<n-1?base:fin-base*(n-1),before=acc;acc+=a;const x={i,due:addP(d.start||t,i,d.period),amt:a};x.got=Math.max(0,Math.min(a,paid-before));x.st=x.got>=a?'paid':x.due<t&&!d.flex?'late':x.got>0?'part':'soon';if(x.st==='late')overdue+=a-x.got;if(!next&&x.st!=='paid')next=x;sch.push(x)}
+  if(d.flex){const f=sch.find(x=>x.st!=='paid'&&x.due>=t);if(f)next=f}
   const rem=Math.max(0,fin-paid);
   return{fin,paid,rem,sch,overdue,next,base,n,lateDays:next&&next.due<t&&!d.flex?diff(next.due,t):0};
 }
@@ -394,7 +395,7 @@ function submitPay(F){
 }
 function rcptData(c,p){const d=c.debts.find(x=>x.id===p.debt)||{id:'',total:0,down:0,n:1,period:'once',start:p.date,item:''},k=calc(d,c.pays);
   const ps=c.pays.filter(x=>x.debt===p.debt).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);let cum=0;for(const x of ps){cum+=num(x.amount);if(x.id===p.id)break}
-  let acc=0,covered=0,next=null;for(const x of k.sch){acc+=x.amt;if(acc<=cum)covered++;else if(!next)next={due:x.due,amt:Math.min(x.amt,acc-cum)}}
+  let acc=0,covered=0,next=null,fb=null;for(const x of k.sch){acc+=x.amt;if(acc<=cum)covered++;else{const o={due:x.due,amt:Math.min(x.amt,acc-cum)};if(!fb)fb=o;if(!next&&(!d.flex||x.due>p.date))next=o}}if(!next)next=fb;
   return{d,k,cum,paidAll:num(d.down)+cum,covered,rem:Math.max(0,k.fin-cum),next}}
 function receiptTxt(c,p){const r=rcptData(c,p);return S.shop+'\nوصل استلام\n────────────\nالزبون: '+c.name+(r.d.user?'\nلحساب: '+r.d.user:'')+'\nالجهاز: '+r.d.item+'\nسعر البيع الكلي: '+mtxt(num(r.d.total))+'\nالمبلغ المستلم: '+mtxt(num(p.amount))+'\nتاريخ التسديد: '+fd(p.date)+(p.way?'\nطريقة الدفع: '+p.way:'')+(p.note?'\nملاحظة: '+p.note:'')+(num(r.d.down)>0?'\nالمقدّمة: '+mtxt(num(r.d.down)):'')+'\nالأقساط المسددة: '+r.covered+' من '+r.k.n+'\nمجموع الواصل: '+mtxt(r.paidAll)+'\nالمتبقي: '+mtxt(r.rem)+(r.next?'\nالقسط القادم: '+mtxt(r.next.amt)+' بتاريخ '+fd(r.next.due):'\nتم تسديد الدين بالكامل ✓')+'\n────────────\nشكراً لتعاملكم معنا'}
 function rcptCanvas(c,p){const r=rcptData(c,p),W=1080,F='"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif';
