@@ -274,7 +274,7 @@ function one(){
     h+='<details><summary>جدول الأقساط</summary><table><thead><tr><th>#</th><th>تاريخ الاستحقاق</th><th class="e">المبلغ</th><th class="e">الحالة</th></tr></thead><tbody>'+k.sch.map(x=>'<tr><td>'+(x.i+1)+'</td><td>'+esc(fd(x.due))+'</td><td class="e">'+money(x.amt)+'</td><td class="e">'+({paid:'<span class="bd paid">مدفوع</span>',late:'<span class="bd late">متأخر</span>',part:'<span class="bd open">جزئي</span>',soon:'<span class="bd soon">قادم</span>'})[x.st]+'</td></tr>').join('')+'</tbody></table></details>';
     const ps=c.pays.filter(p=>p.debt===d.id).sort((a,b)=>a.date<b.date?1:-1);
     h+='<details><summary>التسديدات ('+ps.length+')</summary>'+(ps.length?'<table><tbody>'+ps.map(p=>'<tr><td>'+esc(fd(p.date))+(p.way?' · '+esc(p.way):'')+(p.note?'<br><small style="color:var(--mute)">'+esc(p.note)+'</small>':'')+'</td><td class="e" style="color:var(--grn)">'+money(num(p.amount))+'</td><td class="e"><button class="btn sm" data-act="rcpt" data-p="'+esc(p.id)+'">وصل</button> <button class="btn sm" data-act="editp" data-p="'+esc(p.id)+'">تعديل</button> <button class="btn sm red" data-act="delp" data-p="'+esc(p.id)+'" aria-label="حذف">حذف</button></td></tr>').join('')+'</tbody></table>':'<p class="note">لا تسديدات بعد.</p>')+'</details>';
-    h+='<div class="btns" style="margin-top:6px">'+(k.rem>0?'<button class="btn sm" data-act="pay" data-d="'+esc(d.id)+'">تسديد لهذا الدين</button>':'')+(k.rem>0&&syncDates(c,d).length?'<button class="btn sm" data-act="syncp" data-d="'+esc(d.id)+'">نفس تواريخ أجهزته ('+syncDates(c,d).length+')</button>':'')+'<button class="btn sm" data-act="editd" data-d="'+esc(d.id)+'">تعديل</button><button class="btn sm red" data-act="deld" data-d="'+esc(d.id)+'">حذف</button></div></div>';
+    h+='<div class="btns" style="margin-top:6px">'+(k.rem>0?'<button class="btn sm" data-act="pay" data-d="'+esc(d.id)+'">تسديد لهذا الدين</button>':'')+((k.rem>0&&syncDates(c,d).length)||syncBad(c,d).length?'<button class="btn sm" data-act="syncp" data-d="'+esc(d.id)+'">'+(syncBad(c,d).length?'رتّب التسديدات حسب أول قسط':'نفس تواريخ أجهزته ('+syncDates(c,d).length+')')+'</button>':'')+'<button class="btn sm" data-act="editd" data-d="'+esc(d.id)+'">تعديل</button><button class="btn sm red" data-act="deld" data-d="'+esc(d.id)+'">حذف</button></div></div>';
   }
   return h;
 }
@@ -341,12 +341,14 @@ function prev(){
 function dupFind(){const ph=($('#fP')?$('#fP').value:'').replace(/\D/g,'').slice(-10),nm=($('#fN')?$('#fN').value:'').trim().replace(/\s+/g,' ').toLowerCase();
   return C.find(c=>(ph.length>=10&&String(c.phone||'').replace(/\D/g,'').slice(-10)===ph)||(nm&&String(c.name).trim().replace(/\s+/g,' ').toLowerCase()===nm))}
 function dupShow(){const w=$('#dupW');if(!w)return;const c=($('#fC')&&$('#fC').value)?null:dupFind();w.innerHTML=c?'<div class="banner">⚠️ هذا الزبون موجود: <b>'+esc(c.name)+'</b> '+esc(c.phone||'')+'<button type="button" class="btn sm" data-act="usedup" data-cid="'+esc(c.id)+'">ضيفه على حسابه</button></div>':''}
-function syncDates(c,d){return[...new Set(c.pays.filter(p=>p.debt!==d.id&&p.date>=String(d.date||'')).map(p=>p.date))].filter(dt=>!c.pays.some(p=>p.debt===d.id&&p.date===dt)).sort()}
-function syncPays(cid,did){const c=getC(cid),d=c&&c.debts.find(x=>x.id===did);if(!d)return;const ds=syncDates(c,d);if(!ds.length)return toast('ماكو تواريخ جديدة');
+function syncFrom(d){const s=String(d.start||d.date||'');return s.slice(0,7)}
+function syncBad(c,d){const m=syncFrom(d);return c.pays.filter(p=>p.debt===d.id&&String(p.date).slice(0,7)<m)}
+function syncDates(c,d){const m=syncFrom(d);return[...new Set(c.pays.filter(p=>p.debt!==d.id&&p.date>=String(d.date||'')&&String(p.date).slice(0,7)>=m).map(p=>p.date))].filter(dt=>!c.pays.some(p=>p.debt===d.id&&p.date===dt)).sort()}
+function syncPays(cid,did){const c=getC(cid),d=c&&c.debts.find(x=>x.id===did);if(!d)return;const bad=syncBad(c,d),ds=syncDates(c,d);if(!ds.length&&!bad.length)return toast('ماكو تواريخ جديدة');
   const inst=num(d.amt)||calc(d,c.pays).base;
-  ask('تسجيل '+ds.length+' تسديد لـ '+d.item+' بنفس تواريخ تسديدات أجهزته الثانية؟ كل تسديد '+mtxt(inst)+'.',()=>{let n=0;
+  ask((bad.length?'حذف '+bad.length+' تسديد مسجل لـ '+d.item+' قبل تاريخ أول قسط ('+fd(d.start)+')'+(ds.length?'، و':'؟'):'')+(ds.length?(bad.length?'':'')+'تسجيل '+ds.length+' تسديد لـ '+d.item+' بنفس تواريخ تسديدات أجهزته الثانية؟ كل تسديد '+mtxt(inst)+'.':''),()=>{let n=0;const B=new Set(bad.map(p=>p.id));c.pays=c.pays.filter(p=>!B.has(p.id));
     for(const dt of ds){const r=calc(d,c.pays).rem,a=Math.min(inst,r);if(a<=0)break;const o=c.pays.find(p=>p.date===dt&&p.debt!==d.id)||{};c.pays.push({id:uid(),debt:d.id,amount:a,date:dt,note:'',way:o.way||'نقداً'});n++}
-    put(c);close();render();toast('تم تسجيل '+n+' تسديد')},'نعم، سجّلها')}
+    put(c);close();render();toast((bad.length?'انحذف '+bad.length+' · ':'')+'تم تسجيل '+n+' تسديد')},'نعم، رتّبها')}
 function submitSale(F){
   const err=t=>{$('#err').textContent=t};
   let cid=F.dataset.cid||($('#fC')?$('#fC').value:''),did=F.dataset.did;
@@ -359,9 +361,10 @@ function submitSale(F){
   let c=cid?getC(cid):null;
   if(!c){c=clean({id:uid(),name:$('#fN').value.trim(),phone:$('#fP').value.trim(),addr:$('#fA').value.trim(),created:today()});C.push(c)}
   const per=$('#fR').value,d={id:did||uid(),item,imei:$('#fM').value.trim(),user:$('#fU').value.trim(),total,down,period:per,amt:per==='once'?0:num($('#fQ').value),n:per==='once'?1:Math.min(120,Math.max(1,num($('#fK').value)||1)),date:$('#fS').value||today(),start:$('#fF').value||today(),guar:$('#fG').value.trim(),flex:$('#fX').checked,note:$('#fO').value.trim(),price:num($('#fP2').value),load:num($('#fL').value),loadType:$('#fLT').value};
+  const od=did?c.debts.find(x=>x.id===did):null;
   if(did)c.debts=c.debts.map(x=>x.id===did?d:x);else c.debts.push(d);
   put(c);close();go('one',c.id);toast(did?'تم حفظ التعديل':'تم تسجيل الدين');
-  if(!did&&syncDates(c,d).length)setTimeout(()=>syncPays(c.id,d.id),400);
+  if((!did||(od&&od.start!==d.start))&&((syncDates(c,d).length&&calc(d,c.pays).rem>0)||syncBad(c,d).length))setTimeout(()=>syncPays(c.id,d.id),400);
 }
 function payForm(cid,did,pid){
   const c=getC(cid),ep=pid?c.pays.find(p=>p.id===pid):null;if(ep)did=ep.debt;const others=ep?c.pays.filter(p=>p.id!==pid):c.pays;
