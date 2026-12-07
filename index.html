@@ -189,6 +189,7 @@ const mtxt=n=>Math.round(n).toLocaleString('en-US')+' '+S.cur;
 const LK='mobile_debts_v1';
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({S,C}))}catch(e){}}
 try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o){S={...DEF,...(o.S||{})};C=Array.isArray(o.C)?o.C:[]}}catch(e){}
+function migWay(){let ch=false;for(const c of C)for(const p of c.pays||[]){if(p.way)continue;const n=String(p.note||'').trim().replace(/[.،]/g,'');if(/^نقد[اًً]*$/.test(n)){p.way='نقداً';p.note='';ch=true}else if(/^تحويل$/.test(n)){p.way='تحويل';p.note='';ch=true}}if(ch)saveLocal();return ch}
 const clean=c=>({id:String(c.id),name:String(c.name||''),phone:String(c.phone||''),addr:String(c.addr||''),note:String(c.note||''),created:String(c.created||today()),debts:Array.isArray(c.debts)?c.debts:[],pays:Array.isArray(c.pays)?c.pays:[]});
 const qs={};
 function put(c){saveLocal();if(!cloud)return;const body=JSON.parse(JSON.stringify(c));qs[c.id]=(qs[c.id]||Promise.resolve()).then(()=>db.collection('customers').doc(c.id).set(body)).catch(e=>toast(e&&e.code==='quota_exceeded'?'المساحة ممتلئة، احذف زبائن قديمين':'تعذّر الحفظ السحابي، محفوظ على الجهاز'))}
@@ -299,7 +300,7 @@ function settings(){
   +'<h2>الحفظ والنسخ الاحتياطي</h2><p class="note" style="margin:0">'+(cloud?'البيانات محفوظة على حسابك، وتظهر لك من الموبايل والحاسبة.':'البيانات محفوظة على هذا المتصفح فقط. خذ نسخة احتياطية بشكل دوري.')+(bkDays()===null?' (ما أخذت نسخة لحد هسه)':' (آخر نسخة قبل '+bkDays()+' يوم)')+'</p><div class="btns"><button class="btn" data-act="dl">تنزيل نسخة احتياطية</button><button class="btn" data-act="backup">نسخ</button><label class="btn" style="color:var(--ink)">استيراد ملف<input type="file" id="imp" accept=".json,.txt,application/json" hidden></label></div><label>أو الصق النسخة الاحتياطية هنا<textarea id="impTxt" placeholder="{…}"></textarea></label><button class="btn" data-act="impTxt">استيراد النص</button>'
   +'<h2>أدوات</h2><div class="btns"><button class="btn" data-act="demo">إضافة بيانات تجريبية</button><button class="btn red" data-act="wipe">مسح كل البيانات</button></div><p class="note">'+C.length+' زبون · '+C.reduce((s,c)=>s+c.debts.length,0)+' دين · '+C.reduce((s,c)=>s+c.pays.length,0)+' تسديد</p></div>';
 }
-function render(){
+function render(){migWay();
   if(view==='cust'&&$('#q')&&$('#list')){$('#list').innerHTML=custList();return}
   $('#shopName').textContent=S.shop||'دفتر الديون';
   $('#view').innerHTML=view==='home'?home():view==='cust'?cust():view==='one'?one():view==='log'?log():settings();
