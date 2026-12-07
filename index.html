@@ -213,6 +213,10 @@ function badge(s){if(s.st==='paid')return'<span class="bd paid">مسدّد</span
 function row(c,s,sub){return'<button class="row" data-open="'+esc(c.id)+'"><div class="av '+s.st+'">'+ini(c.name)+'</div><div class="rm"><b>'+esc(c.name)+'</b><small>'+(sub||esc(c.phone||'بلا رقم'))+'</small></div><div class="ra"><b>'+money(s.rem)+'</b>'+badge(s)+'</div></button>'}
 
 /* ---------- views ---------- */
+function profitData(){const L=[];for(const c of C)for(const d of c.debts){const pr=num(d.price);if(!pr)continue;const tot=num(d.total),load=tot-pr,k=calc(d,c.pays),paidAll=num(d.down)+k.paid,got=tot?Math.round(load*Math.min(1,paidAll/tot)):0;L.push({c,d,load,got,left:load-got})}
+  L.sort((a,b)=>String(b.d.date).localeCompare(String(a.d.date)));return{L,load:L.reduce((a,x)=>a+x.load,0),got:L.reduce((a,x)=>a+x.got,0),left:L.reduce((a,x)=>a+x.left,0)}}
+function profitBox(P,full){if(!P.L.length)return full?'<div class="empty">ما مسجّل أرباح بعد. من تبيع جهاز اكتب <b style="display:inline">مبلغ الجهاز</b> و<b style="display:inline">التحميل</b>، وتطلع أرباحك هنا.</div>':'';
+  return'<div class="stats" style="margin-top:0"><div class="st g"><b>'+money(P.load)+'</b><span>مجموع التحميل</span></div><div class="st"><b>'+money(P.got)+'</b><span>الواصل منه</span></div><div class="st"><b>'+money(P.left)+'</b><span>الباقي منه</span></div></div><p class="note">الواصل من الربح ينحسب حسب نسبة اللي تسدّد من كل جهاز.</p>'}
 function home(){
   const t=today(),wk=addD(t,7),ms=t.slice(0,7);let rem=0,od=0,fin=0,paid=0,wkDue=0,mCol=0;const late=[],soon=[];
   for(const c of C){const s=sum(c);rem+=s.rem;od+=s.od;fin+=s.fin;paid+=s.paid;if(s.st==='late')late.push([c,s]);
@@ -226,6 +230,7 @@ function home(){
   if(!C.length)return h+'<div class="slab"><div class="lbl">مجموع الديون المتبقية</div><div class="big">'+money(0)+'</div></div><div class="empty"><b>الدفتر فارغ</b>سجّل أول بيع بالأقساط، أو جرّب التطبيق ببيانات تجريبية.<div class="btns" style="margin-top:14px"><button class="btn pri" data-act="sale">دين جديد</button><button class="btn" data-act="demo">بيانات تجريبية</button></div></div>';
   h+='<div class="slab"><div class="lbl">مجموع الديون المتبقية بذمة الزبائن</div><div class="big">'+money(rem)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="foot"><span>تم تحصيل '+pct+'% من المبيعات الآجلة</span><span>'+debtors+' زبون مدين</span></div></div>';
   h+='<div class="stats"><div class="st r"><b>'+money(od)+'</b><span>متأخر</span></div><div class="st"><b>'+money(wkDue)+'</b><span>يستحق خلال ٧ أيام</span></div><div class="st g"><b>'+money(mCol)+'</b><span>محصّل هذا الشهر</span></div></div>';
+  const PF=profitData();if(PF.L.length)h+='<div class="st g" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;color:var(--ink);font-weight:600">ربحي من التحميل</span><b style="font-size:20px">'+money(PF.load)+'</b></div>';
   h+='<h2>المتأخرين عن التسديد <small>'+late.length+' زبون</small></h2>';
   h+=late.length?'<div class="list">'+late.map(([c,s])=>row(c,s,'متأخر '+esc(mtxt(s.od)))).join('')+'</div>':'<div class="empty">ماكو أحد متأخر. كل الأقساط بوقتها.</div>';
   h+='<h2>أقساط هذا الأسبوع <small>'+soon.length+' قسط</small></h2>';
@@ -367,9 +372,9 @@ function rcptData(c,p){const d=c.debts.find(x=>x.id===p.debt)||{id:'',total:0,do
   const ps=c.pays.filter(x=>x.debt===p.debt).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);let cum=0;for(const x of ps){cum+=num(x.amount);if(x.id===p.id)break}
   let acc=0,covered=0,next=null;for(const x of k.sch){acc+=x.amt;if(acc<=cum)covered++;else if(!next)next={due:x.due,amt:Math.min(x.amt,acc-cum)}}
   return{d,k,cum,paidAll:num(d.down)+cum,covered,rem:Math.max(0,k.fin-cum),next}}
-function receiptTxt(c,p){const r=rcptData(c,p);return S.shop+'\nوصل استلام\n────────────\nالزبون: '+c.name+'\nالجهاز: '+r.d.item+(num(r.d.price)?'\nمبلغ الجهاز: '+mtxt(num(r.d.price))+'\nالتحميل: '+mtxt(num(r.d.total)-num(r.d.price)):'')+'\nسعر البيع الكلي: '+mtxt(num(r.d.total))+'\nالمبلغ المستلم: '+mtxt(num(p.amount))+'\nتاريخ التسديد: '+fd(p.date)+(p.note?'\nملاحظة: '+p.note:'')+'\nالأقساط المسددة: '+r.covered+' من '+r.k.n+'\nمجموع الواصل: '+mtxt(r.paidAll)+'\nالمتبقي: '+mtxt(r.rem)+(r.next?'\nالقسط القادم: '+mtxt(r.next.amt)+' بتاريخ '+fd(r.next.due):'\nتم تسديد الدين بالكامل ✓')+'\n────────────\nشكراً لتعاملكم معنا'}
+function receiptTxt(c,p){const r=rcptData(c,p);return S.shop+'\nوصل استلام\n────────────\nالزبون: '+c.name+'\nالجهاز: '+r.d.item+'\nسعر البيع الكلي: '+mtxt(num(r.d.total))+'\nالمبلغ المستلم: '+mtxt(num(p.amount))+'\nتاريخ التسديد: '+fd(p.date)+(p.note?'\nملاحظة: '+p.note:'')+'\nالأقساط المسددة: '+r.covered+' من '+r.k.n+'\nمجموع الواصل: '+mtxt(r.paidAll)+'\nالمتبقي: '+mtxt(r.rem)+(r.next?'\nالقسط القادم: '+mtxt(r.next.amt)+' بتاريخ '+fd(r.next.due):'\nتم تسديد الدين بالكامل ✓')+'\n────────────\nشكراً لتعاملكم معنا'}
 function rcptCanvas(c,p){const r=rcptData(c,p),W=1080,F='"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif';
-  const rows=[['الزبون',c.name],['رقم الهاتف',c.phone||'—'],['الجهاز',r.d.item||'—'],...(num(r.d.price)?[['مبلغ الجهاز',mtxt(num(r.d.price))],['التحميل',mtxt(num(r.d.total)-num(r.d.price))]]:[]),['سعر البيع الكلي',mtxt(num(r.d.total))],['تاريخ التسديد',fd(p.date)]];if(p.note)rows.push(['ملاحظة',p.note]);
+  const rows=[['الزبون',c.name],['رقم الهاتف',c.phone||'—'],['الجهاز',r.d.item||'—'],['سعر البيع الكلي',mtxt(num(r.d.total))],['تاريخ التسديد',fd(p.date)]];if(p.note)rows.push(['ملاحظة',p.note]);
   rows.push(['الأقساط المسددة',r.covered+' من '+r.k.n],['مجموع الواصل',mtxt(r.paidAll)],['المتبقي',mtxt(r.rem)],['القسط القادم',r.next?mtxt(r.next.amt)+'  ('+fd(r.next.due)+')':'تم التسديد بالكامل ✓']);
   const H=620+rows.length*96+260,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.direction='rtl';
   const rr=(a,b,w,h,q)=>{x.beginPath();x.moveTo(a+q,b);x.arcTo(a+w,b,a+w,b+h,q);x.arcTo(a+w,b+h,a,b+h,q);x.arcTo(a,b+h,a,b,q);x.arcTo(a,b,a+w,b,q);x.closePath()};
