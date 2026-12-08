@@ -377,9 +377,9 @@ function payForm(cid,did,pid){
   if(ep){$('#pA').value=num(ep.amount).toLocaleString('en-US');$('#pT').value=ep.date||today();$('#pW').value=ep.way||'نقداً';$('#pN').value=ep.note||'';payQuick(false)}else payQuick(true);
 }
 function payQuick(fill){
-  {const F=$('#payF'),all=$('#pD').value==='__all';$('#pAL').hidden=all;$('#pQ').hidden=all;if(all){const c=getC(F.dataset.cid);$('#pAll').innerHTML=c.debts.map(d=>[d,calc(d,c.pays)]).filter(([,k])=>k.rem>0).map(([d,k])=>{const nx=k.next?k.next.amt-k.next.got:k.rem;return'<label>'+esc(d.item)+(d.user?' ('+esc(d.user)+')':'')+' <small style="color:var(--mute)">متبقي '+esc(mtxt(k.rem))+'</small><input class="num pAi" inputmode="numeric" data-d="'+esc(d.id)+'" value="'+(nx?Math.round(nx).toLocaleString('en-US'):'')+'"></label>'}).join('')+'<p class="note" id="pAllT" style="font-weight:700"></p>';pAllSum();return}$('#pAll').innerHTML=''}
-  const F=$('#payF'),c=getC(F.dataset.cid),d=c.debts.find(x=>x.id===$('#pD').value),k=calc(d,F.dataset.pid?c.pays.filter(p=>p.id!==F.dataset.pid):c.pays),nx=k.next?k.next.amt-k.next.got:k.rem,od=k.overdue;
-  const o=[[nx,'القسط '+(k.next?k.next.i+1:'')],[od>nx?od:0,'كل المتأخر'],[k.rem,'كامل المتبقي']].filter(x=>x[0]>0);
+  {const F=$('#payF'),all=$('#pD').value==='__all';$('#pAL').hidden=all;$('#pQ').hidden=all;if(all){const c=getC(F.dataset.cid);$('#pAll').innerHTML=c.debts.map(d=>[d,calc(d,c.pays)]).filter(([,k])=>k.rem>0).map(([d,k])=>{const nx=Math.min(k.base||k.rem,k.rem);return'<label>'+esc(d.item)+(d.user?' ('+esc(d.user)+')':'')+' <small style="color:var(--mute)">متبقي '+esc(mtxt(k.rem))+'</small><input class="num pAi" inputmode="numeric" data-d="'+esc(d.id)+'" value="'+(nx?Math.round(nx).toLocaleString('en-US'):'')+'"></label>'}).join('')+'<p class="note" id="pAllT" style="font-weight:700"></p>';pAllSum();return}$('#pAll').innerHTML=''}
+  const F=$('#payF'),c=getC(F.dataset.cid),d=c.debts.find(x=>x.id===$('#pD').value),k=calc(d,F.dataset.pid?c.pays.filter(p=>p.id!==F.dataset.pid):c.pays),part=k.next?k.next.amt-k.next.got:k.rem,nx=Math.min(k.base||part,k.rem)||part,od=k.overdue;
+  const o=[[nx,'القسط'],[part!==nx&&k.next&&k.next.got>0?part:0,'باقي القسط '+(k.next?k.next.i+1:'')],[od>nx?od:0,'كل المتأخر'],[k.rem!==nx?k.rem:0,'كامل المتبقي']].filter(x=>x[0]>0);
   $('#pQ').innerHTML=o.map(x=>'<button type="button" class="chip" data-amt="'+x[0]+'">'+x[1]+': '+esc(Math.round(x[0]).toLocaleString('en-US'))+'</button>').join('');
   if(fill)$('#pA').value=nx?nx.toLocaleString('en-US'):'';
 }
