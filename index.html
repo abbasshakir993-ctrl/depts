@@ -671,7 +671,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const F=e.target;
 let inst=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;const b=$('#instBtn');if(b)b.hidden=false});
 document.addEventListener('click',e=>{if(e.target.closest('#instBtn')&&inst){inst.prompt();inst.userChoice.finally(()=>{inst=null;$('#instBtn').hidden=true})}});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const hadSW=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadSW&&!window.__rl&&$('#wrap').hidden){window.__rl=1;location.reload()}})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* ---------- start ---------- */
 loadLogo();applyTheme();render();checkAct().then(ok=>{activated=ok;if(ok){showLock();render()}else showAct()});setMode(bkLine(),false);
