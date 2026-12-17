@@ -221,9 +221,9 @@ function profitData(){const L=[];for(const c of C)for(const d of c.debts){const 
 function profitBox(P,full){if(!P.L.length)return full?'<div class="empty">ما مسجّل أرباح بعد. من تبيع جهاز اكتب <b style="display:inline">مبلغ الجهاز</b> و<b style="display:inline">التحميل</b>، وتطلع أرباحك هنا.</div>':'';
   return'<div class="stats" style="margin-top:0"><div class="st g"><b>'+money(P.load)+'</b><span>صافي ربح التحميل</span></div><div class="st"><b>'+money(P.got)+'</b><span>الواصل منه</span></div><div class="st"><b>'+money(P.left)+'</b><span>الباقي منه</span></div></div><p class="note">الواصل من الربح ينحسب حسب نسبة اللي تسدّد من كل جهاز.</p>'}
 function home(){
-  const t=today(),wk=addD(t,7),ms=t.slice(0,7);let rem=0,od=0,fin=0,paid=0,wkDue=0,mCol=0;const late=[],soon=[];
+  const t=today(),wk=addD(t,7),ms=t.slice(0,7);let rem=0,od=0,fin=0,paid=0,wkDue=0,mCol=0,pfRem=0;const late=[],soon=[];
   for(const c of C){const s=sum(c);rem+=s.rem;od+=s.od;fin+=s.fin;paid+=s.paid;if(s.st==='late')late.push([c,s]);
-    for(const d of c.debts){const k=calc(d,c.pays);for(const x of k.sch)if(x.st!=='paid'&&x.st!=='late'&&x.due>=t&&x.due<=wk){wkDue+=x.amt-x.got;soon.push([c,x,d])}}
+    for(const d of c.debts){const k=calc(d,c.pays);pfRem+=k.rem*pnum(d.fee)/100;for(const x of k.sch)if(x.st!=='paid'&&x.st!=='late'&&x.due>=t&&x.due<=wk){wkDue+=x.amt-x.got;soon.push([c,x,d])}}
     for(const p of c.pays)if(String(p.date).slice(0,7)===ms)mCol+=num(p.amount)}
   late.sort((a,b)=>b[1].od-a[1].od);soon.sort((a,b)=>a[1].due<b[1].due?-1:1);
   const debtors=C.filter(c=>sum(c).rem>0).length,pct=fin?Math.round(paid/fin*100):0;
@@ -233,7 +233,7 @@ function home(){
   {const bd=bkDays();if(C.length&&!cloud&&(bd===null||bd>=7))h+='<div class="banner">'+(bd===null?'ما أخذت نسخة احتياطية لحد هسه.':'صارلك '+bd+' يوم ما أخذت نسخة احتياطية.')+' إذا ضاع الموبايل تروح البيانات.<button class="btn sm" data-act="dl">تنزيل نسخة هسه</button></div>'}
   if(C.length&&('Notification'in window)&&Notification.permission==='default')h+='<div class="banner">تريد إشعار كل يوم بالأقساط والمتأخرين؟<button class="btn sm" data-act="ntfon">تفعيل</button></div>';
   if(!C.length)return h+'<div class="slab"><div class="lbl">مجموع الديون المتبقية</div><div class="big">'+money(0)+'</div></div><div class="empty"><b>الدفتر فارغ</b>سجّل أول بيع بالأقساط، أو جرّب التطبيق ببيانات تجريبية.<div class="btns" style="margin-top:14px"><button class="btn pri" data-act="sale">دين جديد</button><button class="btn" data-act="demo">بيانات تجريبية</button></div></div>';
-  h+='<div class="slab"><div class="lbl">مجموع الديون المتبقية بذمة الزبائن</div><div class="big">'+money(rem)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="foot"><span>تم تحصيل '+pct+'% من المبيعات الآجلة</span><span>'+debtors+' زبون مدين</span></div></div>';
+  pfRem=r1(pfRem);h+='<div class="slab"><div class="lbl">'+(pfRem?'المتبقي إلك (بدون نسبة المنصة)':'مجموع الديون المتبقية بذمة الزبائن')+'</div><div class="big">'+money(rem-pfRem)+'</div>'+(pfRem?'<div class="lbl" style="margin-top:-4px">بذمة الزبائن '+money(rem)+' − للمنصة '+money(pfRem)+'</div>':'')+'<div class="bar"><i style="width:'+pct+'%"></i></div><div class="foot"><span>تم تحصيل '+pct+'% من المبيعات الآجلة</span><span>'+debtors+' زبون مدين</span></div></div>';
   h+='<div class="stats"><div class="st r"><b>'+money(od)+'</b><span>متأخر</span></div><div class="st"><b>'+money(wkDue)+'</b><span>هذا الأسبوع</span></div><div class="st g"><b>'+money(mCol)+'</b><span>محصّل الشهر</span></div></div>';
   h+='<h2>المتأخرين عن التسديد <small>'+late.length+' زبون</small></h2>';
   h+=late.length?'<div class="list">'+late.map(([c,s])=>row(c,s,'متأخر '+esc(mtxt(s.od)))).join('')+'</div>':'<div class="empty">ماكو أحد متأخر. كل الأقساط بوقتها.</div>';
