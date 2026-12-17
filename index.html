@@ -414,14 +414,14 @@ function loadAmt(price,load,t){return t==='pct'?Math.round(price*load/100):load}
 const pnum=v=>{const x=parseFloat(String(v??'').replace(/[^\d.]/g,''));return isFinite(x)&&x>0?x:0};
 const feeAmt=d=>Math.round(num(d.total)*pnum(d.fee)/100);
 const netLoad=d=>num(d.total)-num(d.price)-feeAmt(d);
-function feeNote(){const e=$('#feeN');if(!e)return;const pr=num($('#fP2').value),t=num($('#fT').value),fa=Math.round(t*pnum($('#fFee').value)/100);e.innerHTML=pr&&t?'التحميل '+money(t-pr)+(fa?' − المنصة '+money(fa):'')+' = <b style="display:inline">ربحك '+money(t-pr-fa)+'</b>':'نسبة المنصة تنحسب من سعر البيع الكلي وتنطرح من ربحك. خليها 0 إذا البيع مو عن طريق المنصة.'}
+function feeNote(){const e=$('#feeN');if(!e)return;const pr=num($('#fP2').value),t=num($('#fT').value),fa=Math.round(t*pnum($('#fFee').value)/100);e.innerHTML=pr&&t?'التحميل '+money(t-pr)+(fa?' − المنصة '+money(fa):'')+' = <b style="display:inline">ربحك '+money(t-pr-fa)+'</b>'+(fa?'<br>صافي إلك من سعر البيع: <b style="display:inline">'+money(t-fa)+'</b>':''):'نسبة المنصة تنحسب من سعر البيع الكلي وتنطرح من ربحك. خليها 0 إذا البيع مو عن طريق المنصة.'}
 function autoTotal(){const pr=num($('#fP2').value);if(!pr)return;$('#fT').value=(pr+loadAmt(pr,num($('#fL').value),$('#fLT').value)).toLocaleString('en-US')}
 function prev(){
   const e=$('#prev');if(!e)return;const byAmt=$('#saleF').dataset.src==='amt',per=$('#fR').value,d={id:'x',ex:1,total:num($('#fT').value),down:num($('#fD').value),n:num($('#fK').value)||1,amt:byAmt?num($('#fQ').value):0,period:per,start:$('#fF').value||today()};
   $('#fK').disabled=per==='once';$('#fQ').disabled=per==='once';
   const k=calc(d,[]);if(!d.total){e.innerHTML='<div><span>اكتب سعر البيع حتى يطلع جدول الأقساط</span></div>';return}
   const last=k.sch[k.sch.length-1];if(per!=='once'){if(d.amt>0)$('#fK').value=k.n;else if(!byAmt)$('#fQ').value=k.base?k.base.toLocaleString('en-US'):''}
-  e.innerHTML='<div><span>عدد الأقساط</span><b>'+k.n+'</b></div>'+'<div><span>المبلغ بالأقساط</span><b>'+money(k.fin)+'</b></div><div><span>'+(per==='once'?'الدفعة':'القسط '+PER[per])+'</span><b>'+money(k.base)+'</b></div>'+(k.n>1&&last.amt!==k.base?'<div><span>القسط الأخير</span><span>'+money(last.amt)+'</span></div>':'')+'<div><span>آخر قسط بتاريخ</span><span>'+esc(fd(last.due))+'</span></div>';
+  e.innerHTML='<div><span>عدد الأقساط</span><b>'+k.n+'</b></div>'+'<div><span>المبلغ بالأقساط</span><b>'+money(k.fin)+'</b></div><div><span>'+(per==='once'?'الدفعة':'القسط '+PER[per])+'</span><b>'+money(k.base)+'</b></div>'+(k.n>1&&last.amt!==k.base?'<div><span>القسط الأخير</span><span>'+money(last.amt)+'</span></div>':'')+'<div><span>آخر قسط بتاريخ</span><span>'+esc(fd(last.due))+'</span></div>'+(()=>{const fp=pnum(($('#fFee')||{}).value);if(!fp)return'';const fr=1-fp/100;return'<div><span>صافي إلك (بدون المنصة)</span><b>'+money(d.total*fr)+'</b></div>'+(per!=='once'?'<div><span>صافي إلك من كل قسط</span><b>'+money(k.base*fr)+'</b></div>':'')})();
 }
 function dupFind(){const ph=($('#fP')?$('#fP').value:'').replace(/\D/g,'').slice(-10),nm=($('#fN')?$('#fN').value:'').trim().replace(/\s+/g,' ').toLowerCase();
   return C.find(c=>(ph.length>=10&&String(c.phone||'').replace(/\D/g,'').slice(-10)===ph)||(nm&&String(c.name).trim().replace(/\s+/g,' ').toLowerCase()===nm))}
