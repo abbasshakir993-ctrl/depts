@@ -178,7 +178,7 @@ const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const MN=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
 const fd=s=>{if(!s)return'—';const d=pd(s);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const r1=x=>Math.round((Number(x)||0)*10)/10,fmt=n=>r1(n).toLocaleString('en-US',{maximumFractionDigits:1});
+const r1=x=>Math.round((Number(x)||0)*100)/100,fmt=n=>r1(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const num=v=>r1(Number(String(v??'').replace(/[^\d.]/g,''))||0);
 const PER={month:'شهري',week:'أسبوعي','2week':'كل أسبوعين',once:'دفعة واحدة'};
 const DEF={fee:8,shop:'محل الموبايلات',cur:'د.ع',msg:'السلام عليكم {name}، نذكّرك بموعد القسط البالغ {amount} المستحق بتاريخ {date}. المتبقي بذمتك {rem}. شكراً لتعاملك مع {shop}.'};
@@ -643,7 +643,7 @@ document.addEventListener('click',e=>{
 $('#wrap').addEventListener('click',e=>{if(e.target.id==='wrap')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#wrap').hidden)close()});
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.classList.contains('num')){const raw=t.value.replace(/[^\d.]/g,''),di=raw.indexOf('.');if(di<0){const v=num(raw);t.value=v?v.toLocaleString('en-US'):''}else{const ip=raw.slice(0,di),fp=raw.slice(di+1).replace(/\./g,'').slice(0,1);t.value=(ip?Number(ip).toLocaleString('en-US'):'0')+'.'+fp}}
+  if(t.classList.contains('num')){const raw=t.value.replace(/[^\d.]/g,''),di=raw.indexOf('.');if(di<0){const v=num(raw);t.value=v?v.toLocaleString('en-US'):''}else{const ip=raw.slice(0,di),fp=raw.slice(di+1).replace(/\./g,'').slice(0,2);t.value=(ip?Number(ip).toLocaleString('en-US'):'0')+'.'+fp}}
   if(t.id==='fP2'||t.id==='fL')autoTotal();
   if(t.classList.contains('pAi'))pAllSum();
   if(t.id==='fP'||t.id==='fN'){dupShow();const F=$('#saleF');if(F)delete F.dataset.dupok}
