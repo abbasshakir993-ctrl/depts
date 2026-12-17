@@ -396,14 +396,14 @@ function saleForm(cid,did){
   const c=cid?getC(cid):null,d=c&&did?c.debts.find(x=>x.id===did):null,t=today();
   const v=d||{item:'',imei:'',total:'',down:'',n:6,period:'month',start:addP(t,1,'month'),date:t,guar:'',note:''};
   const f=x=>x?Number(x).toLocaleString('en-US'):'';
-  let h='<h3>'+(d?'تعديل الدين':c?'دين جديد لـ '+esc(c.name):'بيع جهاز بالأقساط')+'</h3><form id="saleF" class="f" novalidate data-cid="'+esc(cid||'')+'" data-did="'+esc(did||'')+'">';
+  let h='<h3>'+(d?'تعديل الدين':c?'دين جديد لـ '+esc(c.name):'بيع جهاز بالأقساط')+'</h3><form id="saleF" class="f" novalidate data-src="'+(d&&num(d.amt)>0?'amt':'n')+'" data-cid="'+esc(cid||'')+'" data-did="'+esc(did||'')+'">';
   if(!c)h+='<label>الزبون<select id="fC"><option value="">— زبون جديد —</option>'+C.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' '+esc(x.phone)+'</option>').join('')+'</select></label><div id="newC" class="f"><label>اسم الزبون *<input id="fN" autocomplete="off"></label><div class="f2"><label>رقم الهاتف<input id="fP" type="tel" inputmode="tel" dir="ltr" placeholder="07xx xxx xxxx"></label><div id="dupW" style="grid-column:1/-1"></div><label>العنوان<input id="fA"></label></div></div>';
   h+='<label>لحساب (اسم صاحب الجهاز، اختياري)<input id="fU" value="'+esc(v.user||'')+'" placeholder="مثلاً أم حسون"></label><div class="f2"><label>الجهاز *<input id="fI" value="'+esc(v.item)+'" placeholder="iPhone 15 Pro"></label><label>IMEI<input id="fM" value="'+esc(v.imei)+'" inputmode="numeric" dir="ltr"></label></div>';
   h+='<div class="f2"><label>مبلغ الجهاز (نقداً)<input id="fP2" class="num" inputmode="numeric" value="'+f(v.price)+'"></label><label>التحميل<span style="display:flex;gap:6px"><input id="fL" class="num" inputmode="numeric" style="flex:1" value="'+f(v.load)+'"><select id="fLT" style="width:5.2em;flex:none"><option value="amt"'+(v.loadType!=='pct'?' selected':'')+'>دينار</option><option value="pct"'+(v.loadType==='pct'?' selected':'')+'>%</option></select></span></label></div><p class="note" style="margin:-6px 0 0">اكتب مبلغ الجهاز والتحميل، وسعر البيع ينحسب بروحه.</p>';
   h+='<label>نسبة المنصة من سعر البيع %<input id="fFee" inputmode="decimal" dir="ltr" value="'+esc(d?(pnum(d.fee)||0):(S.fee??8))+'"></label><p class="note" id="feeN" style="margin:-6px 0 0"></p>';
   h+='<div class="f2"><label>سعر البيع *<input id="fT" class="num" inputmode="numeric" value="'+f(v.total)+'"></label><label>المقدّمة (العربون)<input id="fD" class="num" inputmode="numeric" value="'+f(v.down)+'"></label></div>';
   h+='<div class="f2"><label>طريقة التسديد<select id="fR">'+Object.entries(PER).map(([k,l])=>'<option value="'+k+'"'+(v.period===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><label>عدد الأقساط<input id="fK" type="number" min="1" max="120" inputmode="numeric" value="'+esc(v.n)+'"></label></div>';
-  h+='<label>مبلغ القسط (اختياري)<input id="fQ" class="num" inputmode="numeric" placeholder="مثلاً 30,000" value="'+(num(v.amt)?num(v.amt).toLocaleString('en-US'):'')+'"></label><p class="note" style="margin:-6px 0 0">إذا كتبت مبلغ القسط، التطبيق يحسب عدد الأقساط بروحه.</p>';
+  h+='<label>مبلغ القسط (اختياري)<input id="fQ" class="num" inputmode="numeric" placeholder="مثلاً 30,000" value="'+(num(v.amt)?num(v.amt).toLocaleString('en-US'):'')+'"></label><p class="note" style="margin:-6px 0 0">اكتب عدد الأقساط ويطلع مبلغ القسط، أو اكتب مبلغ القسط ويطلع عدد الأقساط.</p>';
   h+='<div class="f2"><label>تاريخ البيع<input id="fS" type="date" value="'+esc(v.date)+'"></label><label>أول قسط بتاريخ<input id="fF" type="date" value="'+esc(v.start)+'"></label></div>';
   h+='<label>الكفيل (اسم ورقم)<input id="fG" value="'+esc(v.guar||'')+'"></label><label style="grid-column:1/-1;display:flex;flex-direction:row;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="fX" style="width:22px;height:22px;min-height:22px;flex:none"'+(v.flex?' checked':'')+'>أقساط مرنة (ما يتحسب عليه تأخير)</label><label>ملاحظات<input id="fO" value="'+esc(v.note||'')+'"></label><div class="prev" id="prev"></div><p class="err" id="err"></p><div class="btns"><button type="button" class="btn" data-act="close">إلغاء</button><button class="btn pri">'+(d?'حفظ التعديل':'حفظ الدين')+'</button></div></form>';
   sheet(h);prev();feeNote();
@@ -415,10 +415,10 @@ const netLoad=d=>num(d.total)-num(d.price)-feeAmt(d);
 function feeNote(){const e=$('#feeN');if(!e)return;const pr=num($('#fP2').value),t=num($('#fT').value),fa=Math.round(t*pnum($('#fFee').value)/100);e.innerHTML=pr&&t?'التحميل '+money(t-pr)+(fa?' − المنصة '+money(fa):'')+' = <b style="display:inline">ربحك '+money(t-pr-fa)+'</b>':'نسبة المنصة تنحسب من سعر البيع الكلي وتنطرح من ربحك. خليها 0 إذا البيع مو عن طريق المنصة.'}
 function autoTotal(){const pr=num($('#fP2').value);if(!pr)return;$('#fT').value=(pr+loadAmt(pr,num($('#fL').value),$('#fLT').value)).toLocaleString('en-US')}
 function prev(){
-  const e=$('#prev');if(!e)return;const per=$('#fR').value,d={id:'x',total:num($('#fT').value),down:num($('#fD').value),n:num($('#fK').value)||1,amt:num($('#fQ').value),period:per,start:$('#fF').value||today()};
-  $('#fK').disabled=per==='once'||d.amt>0;$('#fQ').disabled=per==='once';
+  const e=$('#prev');if(!e)return;const byAmt=$('#saleF').dataset.src==='amt',per=$('#fR').value,d={id:'x',total:num($('#fT').value),down:num($('#fD').value),n:num($('#fK').value)||1,amt:byAmt?num($('#fQ').value):0,period:per,start:$('#fF').value||today()};
+  $('#fK').disabled=per==='once';$('#fQ').disabled=per==='once';
   const k=calc(d,[]);if(!d.total){e.innerHTML='<div><span>اكتب سعر البيع حتى يطلع جدول الأقساط</span></div>';return}
-  const last=k.sch[k.sch.length-1];if(d.amt>0&&per!=='once')$('#fK').value=k.n;
+  const last=k.sch[k.sch.length-1];if(per!=='once'){if(d.amt>0)$('#fK').value=k.n;else if(!byAmt)$('#fQ').value=k.base?k.base.toLocaleString('en-US'):''}
   e.innerHTML='<div><span>عدد الأقساط</span><b>'+k.n+'</b></div>'+'<div><span>المبلغ بالأقساط</span><b>'+money(k.fin)+'</b></div><div><span>'+(per==='once'?'الدفعة':'القسط '+PER[per])+'</span><b>'+money(k.base)+'</b></div>'+(k.n>1&&last.amt!==k.base?'<div><span>القسط الأخير</span><span>'+money(last.amt)+'</span></div>':'')+'<div><span>آخر قسط بتاريخ</span><span>'+esc(fd(last.due))+'</span></div>';
 }
 function dupFind(){const ph=($('#fP')?$('#fP').value:'').replace(/\D/g,'').slice(-10),nm=($('#fN')?$('#fN').value:'').trim().replace(/\s+/g,' ').toLowerCase();
@@ -444,7 +444,7 @@ function submitSale(F){
   if(!cid&&!F.dataset.dupok){const dc=dupFind();if(dc){F.dataset.dupok='1';dupShow();return err('هذا الزبون مسجل قبل. دوس "ضيفه على حسابه"، أو دوس حفظ مرة ثانية إذا تريده زبون جديد.')}}
   let c=cid?getC(cid):null;
   if(!c){c=clean({id:uid(),name:$('#fN').value.trim(),phone:$('#fP').value.trim(),addr:$('#fA').value.trim(),created:today()});C.push(c)}
-  const per=$('#fR').value,d={id:did||uid(),item,imei:$('#fM').value.trim(),user:$('#fU').value.trim(),total,down,period:per,amt:per==='once'?0:num($('#fQ').value),n:per==='once'?1:Math.min(120,Math.max(1,num($('#fK').value)||1)),date:$('#fS').value||today(),start:$('#fF').value||today(),guar:$('#fG').value.trim(),flex:$('#fX').checked,note:$('#fO').value.trim(),price:num($('#fP2').value),load:num($('#fL').value),loadType:$('#fLT').value,fee:pnum($('#fFee').value)};
+  const per=$('#fR').value,d={id:did||uid(),item,imei:$('#fM').value.trim(),user:$('#fU').value.trim(),total,down,period:per,amt:per==='once'||F.dataset.src!=='amt'?0:num($('#fQ').value),n:per==='once'?1:Math.min(120,Math.max(1,num($('#fK').value)||1)),date:$('#fS').value||today(),start:$('#fF').value||today(),guar:$('#fG').value.trim(),flex:$('#fX').checked,note:$('#fO').value.trim(),price:num($('#fP2').value),load:num($('#fL').value),loadType:$('#fLT').value,fee:pnum($('#fFee').value)};
   const od=did?c.debts.find(x=>x.id===did):null;
   if(did)c.debts=c.debts.map(x=>x.id===did?d:x);else c.debts.push(d);
   put(c);close();go('one',c.id);toast(did?'تم حفظ التعديل':'تم تسجيل الدين');
@@ -646,6 +646,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='fP2'||t.id==='fL')autoTotal();
   if(t.classList.contains('pAi'))pAllSum();
   if(t.id==='fP'||t.id==='fN'){dupShow();const F=$('#saleF');if(F)delete F.dataset.dupok}
+  if(t.id==='fK'||t.id==='fQ'){const F=$('#saleF');if(F)F.dataset.src=t.id==='fQ'&&num(t.value)>0?'amt':'n'}
   if(t.closest('#saleF')){prev();feeNote()}
   if(t.id==='q'){Q=t.value;$('#list').innerHTML=custList()}
 });
