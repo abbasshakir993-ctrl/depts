@@ -301,7 +301,7 @@ function log(){
   return h;
 }
 function settings(){
-  return'<div class="f"><h2 style="margin:4px 0 0">بيانات المحل</h2><label>اسم المحل<input id="sShop" value="'+esc(S.shop)+'"></label><label>العملة<input id="sCur" value="'+esc(S.cur)+'"></label><label>نسبة المنصة الافتراضية % (تنطرح من ربح التحميل)<input id="sFee" inputmode="decimal" dir="ltr" value="'+esc(S.fee??8)+'"></label><label>رسالة التذكير بالواتساب<textarea id="sMsg">'+esc(S.msg)+'</textarea></label><p class="note" style="margin:0">الكلمات بين الأقواس تتبدّل تلقائياً: {name} الاسم، {amount} مبلغ القسط، {date} تاريخه، {rem} المتبقي، {shop} اسم المحل.</p><button class="btn pri" data-act="saveS">حفظ الإعدادات</button>'
+  return'<div class="f"><h2 style="margin:4px 0 0">بيانات المحل</h2><label>اسم المحل<input id="sShop" value="'+esc(S.shop)+'"></label><label>العملة<input id="sCur" value="'+esc(S.cur)+'"></label><label>نسبة المنصة % (تنطرح من الربح فقط إذا التحميل 30% أو 35%)<input id="sFee" inputmode="decimal" dir="ltr" value="'+esc(S.fee??8)+'"></label><label>رسالة التذكير بالواتساب<textarea id="sMsg">'+esc(S.msg)+'</textarea></label><p class="note" style="margin:0">الكلمات بين الأقواس تتبدّل تلقائياً: {name} الاسم، {amount} مبلغ القسط، {date} تاريخه، {rem} المتبقي، {shop} اسم المحل.</p><button class="btn pri" data-act="saveS">حفظ الإعدادات</button>'
   +(isOwner?'<h2>تفعيل لشخص ثاني</h2><p class="note" style="margin:0">اكتب رقم الجهاز اللي يدزه إلك الشخص، ويطلعلك كوده.</p><div class="btns"><input id="genId" placeholder="رقم الجهاز" style="flex:1;direction:ltr;text-align:center;text-transform:uppercase"><button class="btn pri" data-act="gencode">طلّع الكود</button></div><p id="genOut" class="note"></p><button class="btn sm" data-act="copygen">نسخ الكود</button>':'')
   +'<h2>قفل التطبيق</h2>'+(S.pin?'<p class="note" style="margin:0">القفل شغّال 🔒 التطبيق يطلب الرقم السري كل ما ينفتح.</p><div class="btns"><button class="btn" data-act="lock">قفل هسه</button><button class="btn red" data-act="delpin">إلغاء القفل</button></div><details><summary>تغيير الرقم السري</summary>':'<p class="note" style="margin:0">حط رقم سري، والتطبيق ما ينفتح إلا بي.</p>')+'<div class="f2"><label>رقم سري جديد<input id="pin1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><label>أعد كتابته<input id="pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label></div><button class="btn pri" style="width:100%;margin-top:8px" data-act="setpin">'+(S.pin?'حفظ الرقم الجديد':'تفعيل القفل')+'</button>'+(S.pin?'</details>':'')+'<p class="note" style="margin:0">انتبه: إذا نسيت الرقم ما تكدر تفتح التطبيق، فخلّي عندك نسخة احتياطية.</p>'
   +'<h2>الحفظ والنسخ الاحتياطي</h2><p class="note" style="margin:0">'+(cloud?'البيانات محفوظة على حسابك، وتظهر لك من الموبايل والحاسبة.':'البيانات محفوظة على هذا المتصفح فقط. خذ نسخة احتياطية بشكل دوري.')+(bkDays()===null?' (ما أخذت نسخة لحد هسه)':' (آخر نسخة قبل '+bkDays()+' يوم)')+'</p><div class="btns"><button class="btn" data-act="dl">تنزيل نسخة احتياطية</button><button class="btn" data-act="backup">نسخ</button><label class="btn" style="color:var(--ink)">استيراد ملف<input type="file" id="imp" accept=".json,.txt,application/json" hidden></label></div><label>أو الصق النسخة الاحتياطية هنا<textarea id="impTxt" placeholder="{…}"></textarea></label><button class="btn" data-act="impTxt">استيراد النص</button>'
@@ -402,7 +402,7 @@ function saleForm(cid,did){
   if(!c)h+='<label>الزبون<select id="fC"><option value="">— زبون جديد —</option>'+C.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' '+esc(x.phone)+'</option>').join('')+'</select></label><div id="newC" class="f"><label>اسم الزبون *<input id="fN" autocomplete="off"></label><div class="f2"><label>رقم الهاتف<input id="fP" type="tel" inputmode="tel" dir="ltr" placeholder="07xx xxx xxxx"></label><div id="dupW" style="grid-column:1/-1"></div><label>العنوان<input id="fA"></label></div></div>';
   h+='<label>لحساب (اسم صاحب الجهاز، اختياري)<input id="fU" value="'+esc(v.user||'')+'" placeholder="مثلاً أم حسون"></label><div class="f2"><label>الجهاز *<input id="fI" value="'+esc(v.item)+'" placeholder="iPhone 15 Pro"></label><label>IMEI<input id="fM" value="'+esc(v.imei)+'" inputmode="numeric" dir="ltr"></label></div>';
   h+='<div class="f2"><label>مبلغ الجهاز (نقداً)<input id="fP2" class="num" inputmode="decimal" value="'+f(v.price)+'"></label><label>التحميل<span style="display:flex;gap:6px"><input id="fL" class="num" inputmode="decimal" style="flex:1" value="'+f(v.load)+'"><select id="fLT" style="width:5.2em;flex:none"><option value="amt"'+(v.loadType!=='pct'?' selected':'')+'>دينار</option><option value="pct"'+(v.loadType==='pct'?' selected':'')+'>%</option></select></span></label></div><p class="note" style="margin:-6px 0 0">اكتب مبلغ الجهاز والتحميل، وسعر البيع ينحسب بروحه.</p>';
-  h+='<label>نسبة المنصة من سعر البيع %<input id="fFee" inputmode="decimal" dir="ltr" value="'+esc(d?(pnum(d.fee)||0):(S.fee??8))+'"></label><p class="note" id="feeN" style="margin:-6px 0 0"></p>';
+  h+='<label>نسبة المنصة من سعر البيع %<input id="fFee" inputmode="decimal" dir="ltr" value="'+esc(d?(pnum(d.fee)||0):(feeOn(v.load,v.loadType)?(S.fee??8):0))+'"></label><p class="note" id="feeN" style="margin:-6px 0 0"></p>';
   h+='<div class="f2"><label>سعر البيع *<input id="fT" class="num" inputmode="decimal" value="'+f(v.total)+'"></label><label>المقدّمة (العربون)<input id="fD" class="num" inputmode="decimal" value="'+f(v.down)+'"></label></div>';
   h+='<div class="f2"><label>طريقة التسديد<select id="fR">'+Object.entries(PER).map(([k,l])=>'<option value="'+k+'"'+(v.period===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label><label>عدد الأقساط<input id="fK" type="number" min="1" max="120" inputmode="numeric" value="'+esc(v.n)+'"></label></div>';
   h+='<label>مبلغ القسط (اختياري)<input id="fQ" class="num" inputmode="decimal" placeholder="مثلاً 30,000" value="'+(num(v.amt)?num(v.amt).toLocaleString('en-US'):'')+'"></label><p class="note" id="netQ" style="margin:-6px 0 0;font-weight:700;color:var(--grn)"></p><p class="note" style="margin:-6px 0 0">اكتب عدد الأقساط ويطلع مبلغ القسط، أو اكتب مبلغ القسط ويطلع عدد الأقساط.</p>';
@@ -412,9 +412,11 @@ function saleForm(cid,did){
 }
 function loadAmt(price,load,t){return t==='pct'?Math.round(price*load/100):load}
 const pnum=v=>{const x=parseFloat(String(v??'').replace(/[^\d.]/g,''));return isFinite(x)&&x>0?x:0};
+const feeOn=(l,t)=>t==='pct'&&(num(l)===30||num(l)===35);
+function autoFee(){const e=$('#fFee');if(e)e.value=feeOn($('#fL').value,$('#fLT').value)?(S.fee??8):0}
 const feeAmt=d=>Math.round(num(d.total)*pnum(d.fee)/100);
 const netLoad=d=>num(d.total)-num(d.price)-feeAmt(d);
-function feeNote(){const e=$('#feeN');if(!e)return;const pr=num($('#fP2').value),t=num($('#fT').value),fa=Math.round(t*pnum($('#fFee').value)/100);e.innerHTML=pr&&t?'التحميل '+money(t-pr)+(fa?' − المنصة '+money(fa):'')+' = <b style="display:inline">ربحك '+money(t-pr-fa)+'</b>'+(fa?'<br>صافي إلك من سعر البيع: <b style="display:inline">'+money(t-fa)+'</b>':''):'نسبة المنصة تنحسب من سعر البيع الكلي وتنطرح من ربحك. خليها 0 إذا البيع مو عن طريق المنصة.'}
+function feeNote(){const e=$('#feeN');if(!e)return;const pr=num($('#fP2').value),t=num($('#fT').value),fa=Math.round(t*pnum($('#fFee').value)/100);e.innerHTML=pr&&t?'التحميل '+money(t-pr)+(fa?' − المنصة '+money(fa):'')+' = <b style="display:inline">ربحك '+money(t-pr-fa)+'</b>'+(fa?'<br>صافي إلك من سعر البيع: <b style="display:inline">'+money(t-fa)+'</b>':''):'نسبة المنصة تنحسب من سعر البيع الكلي وتنطرح من ربحك. تنحط تلقائياً فقط إذا التحميل 30% أو 35%، وغير هيج تصير 0.'}
 function autoTotal(){const pr=num($('#fP2').value);if(!pr)return;$('#fT').value=(pr+loadAmt(pr,num($('#fL').value),$('#fLT').value)).toLocaleString('en-US')}
 function prev(){
   const e=$('#prev');if(!e)return;const byAmt=$('#saleF').dataset.src==='amt',per=$('#fR').value,d={id:'x',ex:1,total:num($('#fT').value),down:num($('#fD').value),n:num($('#fK').value)||1,amt:byAmt?num($('#fQ').value):0,period:per,start:$('#fF').value||today()};
@@ -646,6 +648,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#wrap').hidden)
 document.addEventListener('input',e=>{const t=e.target;
   if(t.classList.contains('num')){const raw=t.value.replace(/[^\d.]/g,''),di=raw.indexOf('.');if(di<0){const v=num(raw);t.value=v?v.toLocaleString('en-US'):''}else{const ip=raw.slice(0,di),fp=raw.slice(di+1).replace(/\./g,'').slice(0,2);t.value=(ip?Number(ip).toLocaleString('en-US'):'0')+'.'+fp}}
   if(t.id==='fP2'||t.id==='fL')autoTotal();
+  if(t.id==='fL')autoFee();
   if(t.classList.contains('pAi'))pAllSum();
   if(t.id==='fP'||t.id==='fN'){dupShow();const F=$('#saleF');if(F)delete F.dataset.dupok}
   if(t.id==='fK'||t.id==='fQ'){const F=$('#saleF');if(F)F.dataset.src=t.id==='fQ'&&num(t.value)>0?'amt':'n'}
@@ -654,7 +657,7 @@ document.addEventListener('input',e=>{const t=e.target;
 });
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='fC'){$('#newC').hidden=!!t.value}
-  if(t.id==='fLT'){autoTotal();prev();feeNote()}
+  if(t.id==='fLT'){autoTotal();autoFee();prev();feeNote()}
   if(t.id==='fS'&&$('#fF')&&!$('#saleF').dataset.did){$('#fF').value=addP(t.value||today(),1,$('#fR').value==='once'?'month':$('#fR').value);prev()}
   if(t.id==='fR'||t.id==='fF')prev();
   if(t.id==='pD')payQuick(true);
